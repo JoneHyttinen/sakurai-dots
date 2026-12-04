@@ -27,5 +27,6 @@ Singleton {
     }
 
     signal dashboardToggle(string screenName)
+    signal settingsOpen()
 
 }

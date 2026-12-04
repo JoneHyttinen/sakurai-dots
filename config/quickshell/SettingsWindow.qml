@@ -64,6 +64,15 @@ FloatingWindow {
         }
     }
 
+    // Settings button on the bar
+    Connections {
+        target: Panels
+        function onSettingsOpen() {
+            win.visible = false;
+            win.visible = true;
+        }
+    }
+
     // Escape closes the window
     Item {
         anchors.fill: parent

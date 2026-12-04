@@ -6,7 +6,6 @@ ShellRoot {
     Launcher {
         id: appLauncher
     }
-    SettingsWindow {}
     HyprSettingsWriter {}
     ClipboardPicker {}
     WallpaperPicker {

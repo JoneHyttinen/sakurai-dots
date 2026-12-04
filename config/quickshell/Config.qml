@@ -74,7 +74,7 @@ Singleton {
                 property bool showNetwork: true
                 property bool showNotifications: true
                 property bool showBattery: true
-                property bool showDashboardButton: true
+                property bool showSettingsButton: true
             }
 
             property JsonObject wallpaper: JsonObject {

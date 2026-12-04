@@ -136,9 +136,9 @@ Column {
                     description: "Only shown on machines with a battery"
                 },
                 {
-                    key: "showDashboardButton",
-                    label: "Dashboard button",
-                    description: "The clock opens the dashboard either way"
+                    key: "showSettingsButton",
+                    label: "Settings button",
+                    description: "Opens this window"
                 },
             ]
             delegate: SettingRow {

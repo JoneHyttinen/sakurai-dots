@@ -299,23 +299,25 @@ PanelWindow {
                 }
             }
 
-            // Dashboard button
+            // Settings button
             MouseArea {
-                visible: Config.bar.showDashboardButton
+                id: settingsBtn
+                visible: Config.bar.showSettingsButton
                 anchors.verticalCenter: parent.verticalCenter
-                width: tuneChip.width
-                height: tuneChip.height
+                width: settingsChip.width
+                height: settingsChip.height
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: dashboard.toggle()
+                onClicked: Panels.settingsOpen()
 
                 BarChip {
-                    id: tuneChip
+                    id: settingsChip
                     padding: 8
 
                     Icon {
                         anchors.verticalCenter: parent.verticalCenter
-                        name: "tune"
-                        color: dashboard.shown ? Theme.colors.primary : Theme.colors.text
+                        name: "settings"
+                        color: settingsBtn.containsMouse ? Theme.colors.primary : Theme.colors.text
                     }
                 }
             }

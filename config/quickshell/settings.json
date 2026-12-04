@@ -10,7 +10,6 @@
     "bar": {
         "dateFormat": "ddd d MMM",
         "showBattery": false,
-        "showDashboardButton": true,
         "showDate": true,
         "showGaming": true,
         "showNetwork": true,
