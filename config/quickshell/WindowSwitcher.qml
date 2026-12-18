@@ -186,8 +186,8 @@ PanelWindow {
         readonly property bool overflow: rowWidth > parent.width - 120
         width: Math.min(rowWidth, parent.width - 120) + pad * 2
         height: tileSize + pad * 2 + titleText.height + 10
-        radius: 22
-        color: Theme.colors.surfaceContainer
+        radius: Theme.radius + 8
+        color: Qt.alpha(Theme.colors.surface, Math.max(0.94, Config.appearance.panelOpacity))
         border.width: 1
         border.color: Theme.colors.outlineVariant
         visible: root.windows.length > 0
@@ -217,10 +217,10 @@ PanelWindow {
             highlightRangeMode: box.overflow ? ListView.ApplyRange : ListView.NoHighlightRange
 
             highlight: Rectangle {
-                radius: 16
-                color: Theme.colors.surfaceContainerHigh
-                border.width: 2
-                border.color: Theme.colors.primary
+                radius: Theme.radius + 2
+                color: Theme.colors.surfaceContainer
+                border.width: 1
+                border.color: Qt.alpha(Theme.colors.primary, 0.75)
             }
 
             delegate: MouseArea {
@@ -255,8 +255,10 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         visible: tile.modelData.icon === ""
-                        radius: 16
-                        color: Theme.colors.surfaceContainerHigh
+                        radius: 14
+                        color: Theme.colors.surfaceContainer
+                        border.width: 1
+                        border.color: Theme.colors.outlineVariant
                         Icon {
                             anchors.centerIn: parent
                             name: "apps"
@@ -270,15 +272,15 @@ PanelWindow {
                 Rectangle {
                     anchors { right: icon.right; bottom: icon.bottom; margins: -4 }
                     width: Math.max(20, wsText.implicitWidth + 10)
-                    height: 20
-                    radius: 10
+                    height: 18
+                    radius: 6
                     color: Theme.colors.primary
                     Text {
                         id: wsText
                         anchors.centerIn: parent
-                        text: tile.modelData.workspace.replace(/^special:/, "S:")
+                        text: tile.modelData.workspace.replace(/^special:/, "S:").toUpperCase()
                         color: Theme.colors.primaryText
-                        font.family: Theme.font
+                        font.family: Theme.monoFont
                         font.pixelSize: Theme.fontSize.tiny
                         font.bold: true
                     }
@@ -288,10 +290,11 @@ PanelWindow {
                     anchors { left: parent.left; right: parent.right; bottom: parent.bottom; margins: 8; bottomMargin: 10 }
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight
-                    text: tile.modelData.name
-                    color: tile.index === root.selected ? Theme.colors.text : Theme.colors.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.small
+                    text: tile.modelData.name.toUpperCase()
+                    color: tile.index === root.selected ? Theme.colors.text : Theme.colors.outline
+                    font.family: Theme.monoFont
+                    font.pixelSize: Theme.fontSize.tiny
+                    font.letterSpacing: 1.5
                 }
             }
         }

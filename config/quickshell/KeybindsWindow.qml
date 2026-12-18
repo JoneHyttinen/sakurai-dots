@@ -143,18 +143,19 @@ FloatingWindow {
                     width: capText.implicitWidth + 16
                     height: 26
                     radius: 7
-                    color: Theme.colors.surfaceContainerHigh
+                    color: "transparent"
                     border.width: 1
                     border.color: Theme.colors.outlineVariant
 
                     Text {
                         id: capText
                         anchors.centerIn: parent
-                        text: modelData
+                        text: modelData.toUpperCase()
                         color: Theme.colors.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
+                        font.family: Theme.monoFont
+                        font.pixelSize: Theme.fontSize.tiny
                         font.weight: Font.Medium
+                        font.letterSpacing: 1
                     }
                 }
             }
@@ -172,18 +173,26 @@ FloatingWindow {
             text: row.bind.description !== "" ? row.bind.description : row.bind.action
             elide: Text.ElideRight
             color: row.bind.description !== "" ? Theme.colors.text : Theme.colors.subtext
-            font.family: row.bind.description !== "" ? Theme.font : "monospace"
+            font.family: row.bind.description !== "" ? Theme.font : Theme.monoFont
             font.pixelSize: Theme.fontSize.body
         }
     }
 
     component SectionTitle: Text {
         leftPadding: 4
-        topPadding: 8
-        color: Theme.colors.subtext
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSize.small
-        font.weight: Font.Medium
+        topPadding: 16
+        bottomPadding: 6
+        color: Theme.colors.outline
+        font.family: Theme.monoFont
+        font.pixelSize: Theme.fontSize.tiny
+        font.letterSpacing: 2
+    }
+
+    // Escape closes the window wherever focus is
+    Shortcut {
+        sequence: "Escape"
+        context: Qt.WindowShortcut
+        onActivated: win.close()
     }
 
     // ── Layout ───────────────────────────────────────────
@@ -194,32 +203,34 @@ FloatingWindow {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: 20
+            margins: 28
         }
-        spacing: 14
+        spacing: 18
 
-        Row {
-            spacing: 10
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: "keyboard"
-                font.pixelSize: 26
-                color: Theme.colors.primary
+        // ◆ 42 BINDS, then the title in serif like the Settings window
+        Column {
+            spacing: 6
+            Row {
+                spacing: 10
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7
+                    height: 7
+                    rotation: 45
+                    antialiasing: true
+                    color: Theme.colors.primary
+                }
+                Mono {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: win.filtered.length + (win.query !== "" ? " MATCHING" : " BINDS") + " · ESC"
+                }
             }
             Text {
-                anchors.verticalCenter: parent.verticalCenter
                 text: "Keybinds"
                 color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Math.round(22 * Theme.fontScale)
-                font.weight: Font.Bold
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: win.filtered.length + (win.query !== "" ? " matching" : "")
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
+                font.family: Theme.serifFont
+                font.pixelSize: Math.round(36 * Theme.fontScale)
+                font.weight: Font.Medium
             }
         }
 
@@ -227,8 +238,10 @@ FloatingWindow {
         Rectangle {
             width: parent.width
             height: 42
-            radius: 12
-            color: Theme.colors.surfaceContainerHigh
+            radius: 11
+            color: Theme.colors.surfaceContainer
+            border.width: 1
+            border.color: search.activeFocus ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
 
             Icon {
                 id: searchIcon
@@ -259,7 +272,7 @@ FloatingWindow {
                 Text {
                     visible: search.text === ""
                     text: "Search by key or action…"
-                    color: Theme.colors.subtext
+                    color: Theme.colors.outline
                     font: search.font
                 }
             }
@@ -294,7 +307,7 @@ FloatingWindow {
 
             SectionTitle {
                 visible: win.undescribed.length > 0
-                text: "Not described yet"
+                text: "NOT DESCRIBED YET"
             }
 
             Repeater {
@@ -310,10 +323,11 @@ FloatingWindow {
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 topPadding: 40
-                text: win.binds.length === 0 ? "Reading binds…" : "No binds match"
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
+                text: win.binds.length === 0 ? "READING BINDS…" : "NO BINDS MATCH"
+                color: Theme.colors.outline
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.tiny
+                font.letterSpacing: 2
             }
         }
     }

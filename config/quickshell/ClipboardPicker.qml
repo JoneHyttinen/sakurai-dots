@@ -107,8 +107,8 @@ PanelWindow {
         y: parent.height * 0.18
         width: 620
         height: col.implicitHeight + 24
-        radius: 16
-        color: Theme.colors.surfaceContainer
+        radius: Theme.radius + 6
+        color: Qt.alpha(Theme.colors.surface, Math.max(0.94, Config.appearance.panelOpacity))
         border.width: 1
         border.color: Theme.colors.outlineVariant
 
@@ -130,8 +130,10 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: 44
-                radius: 12
-                color: Theme.colors.surfaceContainerHigh
+                radius: 11
+                color: Theme.colors.surfaceContainer
+                border.width: 1
+                border.color: search.activeFocus ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
 
                 Icon {
                     id: searchIcon
@@ -181,7 +183,7 @@ PanelWindow {
                     Text {
                         visible: search.text === ""
                         text: "Search clipboard  ·  Shift+Del removes"
-                        color: Theme.colors.subtext
+                        color: Theme.colors.outline
                         font: search.font
                     }
                 }
@@ -191,7 +193,7 @@ PanelWindow {
                     id: clearBtn
                     visible: root.entries.length > 0
                     anchors { right: parent.right; rightMargin: 8; verticalCenter: parent.verticalCenter }
-                    width: clearLabel.implicitWidth + 16
+                    width: clearLabel.implicitWidth + 22
                     height: 28
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -200,16 +202,18 @@ PanelWindow {
                     Rectangle {
                         anchors.fill: parent
                         radius: 8
-                        color: Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainer
-                        opacity: clearBtn.containsMouse ? 1 : 0
+                        color: clearBtn.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+                        border.width: 1
+                        border.color: clearBtn.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
                     }
                     Text {
                         id: clearLabel
                         anchors.centerIn: parent
-                        text: "Clear all"
+                        text: "CLEAR ALL"
                         color: clearBtn.containsMouse ? Theme.colors.text : Theme.colors.subtext
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
+                        font.family: Theme.monoFont
+                        font.pixelSize: Theme.fontSize.tiny
+                        font.letterSpacing: 2
                     }
                 }
             }
@@ -229,7 +233,21 @@ PanelWindow {
 
                 highlight: Rectangle {
                     radius: 10
-                    color: Theme.colors.surfaceContainerHigh
+                    color: Theme.colors.surfaceContainer
+                    border.width: 1
+                    border.color: Theme.colors.outlineVariant
+
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            leftMargin: 1
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: 2
+                        height: parent.height - 20
+                        radius: 1
+                        color: Theme.colors.primary
+                    }
                 }
 
                 delegate: MouseArea {
@@ -281,10 +299,11 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 topPadding: 8
                 bottomPadding: 8
-                text: root.entries.length === 0 ? "Nothing copied yet" : "No matches"
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
+                text: root.entries.length === 0 ? "NOTHING COPIED YET" : "NO MATCHES"
+                color: Theme.colors.outline
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.tiny
+                font.letterSpacing: 2
             }
         }
     }

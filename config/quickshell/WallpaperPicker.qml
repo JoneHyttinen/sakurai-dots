@@ -124,8 +124,8 @@ PanelWindow {
         y: parent.height * 0.14
         width: grid.cellWidth * 4 + 24
         height: col.implicitHeight + 24
-        radius: 16
-        color: Theme.colors.surfaceContainer
+        radius: Theme.radius + 6
+        color: Qt.alpha(Theme.colors.surface, Math.max(0.94, Config.appearance.panelOpacity))
         border.width: 1
         border.color: Theme.colors.outlineVariant
 
@@ -166,13 +166,23 @@ PanelWindow {
             }
             spacing: 12
 
-            Text {
+            // ◆ WALLPAPERS · 24
+            Row {
                 leftPadding: 6
-                text: "Wallpapers"
-                color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.large
-                font.weight: Font.Medium
+                topPadding: 4
+                spacing: 10
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 7
+                    height: 7
+                    rotation: 45
+                    antialiasing: true
+                    color: Theme.colors.primary
+                }
+                Mono {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "WALLPAPERS" + (grid.count > 0 ? " · " + grid.count : "")
+                }
             }
 
             GridView {
@@ -242,13 +252,10 @@ PanelWindow {
                 }
             }
 
-            Text {
+            Mono {
                 visible: grid.count === 0
                 leftPadding: 6
-                text: "No wallpapers found in " + root.folder
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
+                text: "NO WALLPAPERS IN " + root.folder.toUpperCase()
             }
 
             // Theme color choice for the picked wallpaper
@@ -257,12 +264,10 @@ PanelWindow {
                 leftPadding: 6
                 spacing: 10
 
-                Text {
+                Mono {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.swatches.length > 0 ? "Pick an accent color:" : "Reading colors…"
-                    color: Theme.colors.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.body
+                    rightPadding: 6
+                    text: root.swatches.length > 0 ? "PICK AN ACCENT" : "READING COLORS…"
                 }
 
                 Repeater {
@@ -279,9 +284,9 @@ PanelWindow {
 
                         Rectangle {
                             anchors.fill: parent
-                            radius: width / 2
+                            radius: 9
                             color: sw.modelData
-                            border.width: sw.containsMouse ? 3 : 1
+                            border.width: sw.containsMouse ? 2 : 1
                             border.color: sw.containsMouse ? Theme.colors.text : Theme.colors.outlineVariant
                             scale: sw.pressed ? 0.9 : (sw.containsMouse ? 1.1 : 1)
                             Behavior on scale {

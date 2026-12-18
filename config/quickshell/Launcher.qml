@@ -337,8 +337,8 @@ PanelWindow {
         y: parent.height * 0.22
         width: 560
         height: col.implicitHeight + 24
-        radius: 16
-        color: Theme.colors.surfaceContainer
+        radius: Theme.radius + 6
+        color: Qt.alpha(Theme.colors.surface, Math.max(0.94, Config.appearance.panelOpacity))
         border.width: 1
         border.color: Theme.colors.outlineVariant
 
@@ -380,8 +380,10 @@ PanelWindow {
             Rectangle {
                 width: parent.width
                 height: 44
-                radius: 12
-                color: Theme.colors.surfaceContainerHigh
+                radius: 11
+                color: Theme.colors.surfaceContainer
+                border.width: 1
+                border.color: search.activeFocus ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
 
                 Icon {
                     id: searchIcon
@@ -438,7 +440,7 @@ PanelWindow {
                     Text {
                         visible: search.text === ""
                         text: "Search apps  ·  2+2  ·  > command  ·  / files"
-                        color: Theme.colors.subtext
+                        color: Theme.colors.outline
                         font: search.font
                     }
                 }
@@ -459,7 +461,21 @@ PanelWindow {
 
                 highlight: Rectangle {
                     radius: 10
-                    color: Theme.colors.surfaceContainerHigh
+                    color: Theme.colors.surfaceContainer
+                    border.width: 1
+                    border.color: Theme.colors.outlineVariant
+
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            leftMargin: 1
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: 2
+                        height: parent.height - 20
+                        radius: 1
+                        color: Theme.colors.primary
+                    }
                 }
 
                 delegate: MouseArea {
@@ -505,7 +521,7 @@ PanelWindow {
                             anchors.centerIn: parent
                             name: row.modelData.kind === "calc" ? "calculate" : row.modelData.kind === "file" ? "description" : row.modelData.kind === "dir" ? "folder" : "terminal"
                             font.pixelSize: 26
-                            color: Theme.colors.primary
+                            color: row.current ? Theme.colors.primary : Theme.colors.subtext
                         }
                     }
 
@@ -523,7 +539,7 @@ PanelWindow {
                             width: parent.width
                             text: row.title
                             elide: Text.ElideRight
-                            color: row.current ? Theme.colors.primary : Theme.colors.text
+                            color: Theme.colors.text
                             font.family: Theme.font
                             font.pixelSize: Theme.fontSize.medium
                             font.weight: Font.Medium
@@ -550,7 +566,9 @@ PanelWindow {
                         width: 32
                         height: 32
                         radius: 8
-                        color: revealArea.containsMouse ? Theme.colors.outlineVariant : "transparent"
+                        color: revealArea.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+                        border.width: revealArea.containsMouse ? 1 : 0
+                        border.color: Theme.colors.outline
 
                         Icon {
                             anchors.centerIn: parent
@@ -576,10 +594,11 @@ PanelWindow {
                 horizontalAlignment: Text.AlignHCenter
                 topPadding: 8
                 bottomPadding: 8
-                text: root.fileMode ? (root.fileQuery === "" ? "Type to search files and folders" : root.busy ? "Searching…" : "No files found") : root.query.trim().startsWith(">") ? "Type a command to run" : "No results"
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
+                text: (root.fileMode ? (root.fileQuery === "" ? "Type to search files and folders" : root.busy ? "Searching…" : "No files found") : root.query.trim().startsWith(">") ? "Type a command to run" : "No results").toUpperCase()
+                color: Theme.colors.outline
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.tiny
+                font.letterSpacing: 2
             }
         }
     }

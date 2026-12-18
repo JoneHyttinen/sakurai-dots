@@ -335,6 +335,15 @@ Column {
             }
         }
         SettingRow {
+            label: "Corner marks"
+            description: "Thin marks in the corners of the wallpaper"
+
+            SettingSwitch {
+                checked: Config.appearance.cornerMarks
+                onToggled: v => Config.appearance.cornerMarks = v
+            }
+        }
+        SettingRow {
             label: "Inner corners"
             description: "Rounding where windows meet the frame"
 

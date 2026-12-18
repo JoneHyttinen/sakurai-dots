@@ -83,5 +83,39 @@ Scope {
                 }
             }
         }
+
+        // Corner marks: a thin L in each corner of the wallpaper, like crop
+        // marks. Under the windows, so they show on empty workspaces.
+        Repeater {
+            model: Config.appearance.cornerMarks ? [[0, 0], [1, 0], [0, 1], [1, 1]] : []
+            delegate: Item {
+                id: mark
+                required property var modelData
+                readonly property bool atRight: modelData[0] === 1
+                readonly property bool atBottom: modelData[1] === 1
+                readonly property int inset: Math.round(Theme.frame.radius * 0.45) + 6
+                readonly property int arm: 14
+                readonly property real weight: 1.5
+                readonly property color ink: Qt.alpha(Theme.colors.text, 0.55)
+
+                width: arm
+                height: arm
+                x: atRight ? shape.width - Theme.frame.side - inset - arm : Theme.frame.left + inset
+                y: atBottom ? shape.height - Theme.frame.side - inset - arm : Theme.frame.top + inset
+
+                Rectangle {
+                    width: parent.width
+                    height: mark.weight
+                    y: mark.atBottom ? parent.height - height : 0
+                    color: mark.ink
+                }
+                Rectangle {
+                    width: mark.weight
+                    height: parent.height
+                    x: mark.atRight ? parent.width - width : 0
+                    color: mark.ink
+                }
+            }
+        }
     }
 }

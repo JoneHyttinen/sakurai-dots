@@ -55,6 +55,7 @@ Singleton {
                 property int frameRadius: 20
                 property real panelOpacity: 1.0 // frame and attached panels
                 property bool panelBlur: true   // blur behind them, when see-through
+                property bool cornerMarks: true // thin L marks in the corners of the wallpaper
             }
 
             property JsonObject notifications: JsonObject {

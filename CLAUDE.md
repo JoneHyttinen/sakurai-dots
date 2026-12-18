@@ -129,11 +129,14 @@ Phases:
    (Overview: clock+calendar | 6 toggles + levels | media + power; Media: big cover, serif title,
    spectrum; System: CPU/MEM/GPU graphs, network, disks, processes; Notifications: grouped cards
    in two columns). Then bar popups (tray, volume, network, notifications), toasts, OSD and the
-   Settings window restyled to match. — **written, being tested**
+   Settings window restyled to match. — **done**
 3. Dock: rounded tiles with line icons and mono labels below; running = filled tile; no memory ring.
    Roles (icon + label) come from desktop categories (`roles`/`roleOverrides` in `Dock.qml`);
-   settings: Icons line/app, Labels role/name/none. — **written, being tested**
+   settings: Icons line/app, Labels role/name/none. — **done**
 4. Details: corner marks, softened accent glow on the focused window, popups matching the islands.
+   Corner marks in `Frame.qml` (`Config.appearance.cornerMarks`); glow softened in
+   `HyprSettingsWriter` (60% strength, 1.6× range, render_power 2); launcher, clipboard,
+   wallpaper picker, window switcher and keybinds window restyled. — **done**
 
 Backlog: Discord/Spotify extra dock menu entries (user may provide a reference), responsive settings
 window for the laptop, Steam theming, optional persistent workspaces 1–5.
