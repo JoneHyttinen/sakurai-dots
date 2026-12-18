@@ -16,34 +16,37 @@ Item {
     implicitWidth: 200
     implicitHeight: 20
 
+    // Thin track with the filled part in the accent
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         width: parent.width
-        height: 6
-        radius: 3
+        height: 4
+        radius: 2
         color: Theme.colors.surfaceContainerHigh
 
         Rectangle {
             width: parent.width * root.shown
             height: parent.height
-            radius: 3
+            radius: 2
             color: Theme.colors.primary
         }
     }
 
+    // Rounded-square handle
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         x: (root.width - width) * root.shown
-        width: root.dragging ? 18 : 16
-        height: width
-        radius: width / 2
-        color: Theme.colors.primary
+        width: root.dragging || area.containsMouse ? 14 : 12
+        height: 16
+        radius: 4
+        color: Theme.colors.text
         Behavior on width { NumberAnimation { duration: 100 } }
     }
 
     MouseArea {
         id: area
         anchors.fill: parent
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
 
         function update(mx) {

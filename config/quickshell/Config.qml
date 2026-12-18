@@ -17,6 +17,8 @@ Singleton {
     // True once this machine's settings file has been read, so nothing
     // acts on the default values while it's still loading
     property bool loaded: false
+    // When settings were last written to disk (for the "saved" note)
+    property real savedAt: 0
 
     FileView {
         // One settings file per machine, named after its hostname, so
@@ -24,7 +26,10 @@ Singleton {
         path: Host.name !== "" ? Quickshell.env("HOME") + "/.config/quickshell/settings/" + Host.name + ".json" : ""
         watchChanges: true
         onFileChanged: reload()
-        onAdapterUpdated: writeAdapter()
+        onAdapterUpdated: {
+            writeAdapter();
+            root.savedAt = Date.now();
+        }
         onLoaded: root.loaded = true
         onLoadFailed: error => {
             if (error === FileViewError.FileNotFound)
@@ -39,7 +44,7 @@ Singleton {
             property JsonObject appearance: JsonObject {
                 property string font: "Geist"
                 property string monoFont: "JetBrains Mono"
-                property string serifFont: "DejaVu Serif"
+                property string serifFont: "Noto Serif Display"
                 property string sealText: "桜井"  // the seal at the bottom of the rail
                 property bool showSeal: true
                 property real fontScale: 1.25

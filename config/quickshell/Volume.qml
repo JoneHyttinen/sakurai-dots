@@ -2,6 +2,8 @@ import QtQuick
 import Quickshell
 import Quickshell.Services.Pipewire
 
+// "VOL 72" chip on the bar. Scroll to change, click for the output popup:
+// mute + slider, output devices, sound settings.
 MouseArea {
     id: root
     readonly property var win: QsWindow.window
@@ -15,6 +17,7 @@ MouseArea {
 
     implicitWidth: row.implicitWidth
     implicitHeight: row.implicitHeight
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: popup.toggle()
     onWheel: wheel => setVolume(volume + (wheel.angleDelta.y > 0 ? 0.05 : -0.05))
@@ -24,6 +27,9 @@ MouseArea {
     StatusLabel {
         id: row
         anchors.verticalCenter: parent.verticalCenter
+        chip: true
+        open: popup.shown
+        hovered: root.containsMouse
         label: "VOL"
         value: root.muted ? "MUTE" : Math.round(root.volume * 100)
         valueColor: root.muted ? Theme.colors.outline : Theme.colors.text
@@ -33,77 +39,114 @@ MouseArea {
         id: popup
         anchorItem: root
         barWindow: root.win
-        contentWidth: 300
+        contentWidth: 290
 
-        Text {
-            text: "Output"
-            color: Theme.colors.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.small
-            font.weight: Font.Medium
+        // OUTPUT ........ 72
+        Item {
+            width: parent.width
+            height: 18
+            Mono {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "OUTPUT"
+            }
+            Text {
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
+                }
+                text: root.muted ? "MUTED" : Math.round(root.volume * 100)
+                color: root.muted ? Theme.colors.error : Theme.colors.text
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.body
+            }
         }
 
         Row {
             width: parent.width
-            spacing: 10
+            spacing: 12
 
-            MouseArea {
-                width: 24
-                height: 24
+            DashButton {
                 anchors.verticalCenter: parent.verticalCenter
-                cursorShape: Qt.PointingHandCursor
+                height: 28
+                padding: 9
+                text: "Mute"
+                lit: root.muted
                 onClicked: root.setMuted(!root.muted)
-                Icon {
-                    anchors.centerIn: parent
-                    name: root.muted ? "volume_off" : "volume_up"
-                    color: root.muted ? Theme.colors.subtext : Theme.colors.primary
-                }
             }
             SliderBar {
-                width: parent.width - 78
                 anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - x
                 value: root.volume
+                opacity: root.muted ? 0.4 : 1
                 onMoved: v => root.setVolume(v)
-            }
-            Text {
-                width: 34
-                anchors.verticalCenter: parent.verticalCenter
-                horizontalAlignment: Text.AlignRight
-                text: Math.round(root.volume * 100) + "%"
-                color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.small
             }
         }
 
         Rectangle { width: parent.width; height: 1; color: Theme.colors.outlineVariant }
 
-        Text {
-            text: "Devices"
-            color: Theme.colors.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.small
-            font.weight: Font.Medium
+        Mono {
+            text: "DEVICES"
         }
 
         Column {
             width: parent.width
             spacing: 2
+
             Repeater {
                 model: root.sinks
-                delegate: MenuRow {
+                delegate: MouseArea {
+                    id: dev
                     required property PwNode modelData
-                    label: modelData.description || modelData.nickname || modelData.name
-                    icon: /headphone|headset/i.test(label) ? "headphones" : "speaker"
-                    selected: modelData === root.sink
+                    readonly property bool selected: modelData === root.sink
+                    width: parent.width
+                    height: 36
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
                     onClicked: Pipewire.preferredDefaultAudioSink = modelData
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 9
+                        color: Theme.colors.surfaceContainer
+                        opacity: dev.selected ? 1 : dev.containsMouse ? 0.5 : 0
+                    }
+                    Rectangle {
+                        id: mark
+                        anchors {
+                            left: parent.left
+                            leftMargin: 14
+                            verticalCenter: parent.verticalCenter
+                        }
+                        width: 7
+                        height: 7
+                        rotation: 45
+                        antialiasing: true
+                        color: dev.selected ? Theme.colors.primary : "transparent"
+                        border.width: dev.selected ? 0 : 1
+                        border.color: Theme.colors.outline
+                    }
+                    Text {
+                        anchors {
+                            left: mark.right
+                            leftMargin: 14
+                            right: parent.right
+                            rightMargin: 12
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text: dev.modelData.description || dev.modelData.nickname || dev.modelData.name
+                        elide: Text.ElideRight
+                        color: dev.selected ? Theme.colors.text : Theme.colors.subtext
+                        font.family: Theme.font
+                        font.pixelSize: Theme.fontSize.body
+                    }
                 }
             }
         }
 
-        MenuRow {
-            icon: "tune"
-            label: "Sound settings"
+        DashButton {
+            width: parent.width
+            height: 34
+            text: "Sound settings"
             onClicked: {
                 popup.close();
                 Quickshell.execDetached(["pavucontrol"]);

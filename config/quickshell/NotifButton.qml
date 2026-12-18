@@ -1,10 +1,12 @@
 import QtQuick
 import Quickshell
 
+// "3 NEW" chip on the bar; click for the notification history
 MouseArea {
     id: root
     readonly property var win: QsWindow.window
     readonly property var items: Notifs.history.values.slice().reverse()  // newest first
+    readonly property int newCount: items.filter(n => Notifs.isNew(n)).length
 
     implicitWidth: chip.width
     implicitHeight: chip.height
@@ -24,12 +26,12 @@ MouseArea {
     Rectangle {
         id: chip
         anchors.verticalCenter: parent.verticalCenter
-        width: chipLabel.implicitWidth + 18
-        height: 22
+        width: chipLabel.implicitWidth + 22
+        height: 24
         radius: 7
-        color: root.hasNew ? Theme.colors.primary : root.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+        color: root.hasNew ? Theme.colors.primary : popup.shown ? Theme.colors.surfaceContainerHigh : "transparent"
         border.width: root.hasNew ? 0 : 1
-        border.color: Theme.colors.outlineVariant
+        border.color: popup.shown ? Qt.alpha(Theme.colors.primary, 0.7) : root.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
         Behavior on color { ColorAnimation { duration: 160 } }
 
         Text {
@@ -49,69 +51,41 @@ MouseArea {
         anchorItem: root
         barWindow: root.win
         contentWidth: 380
+        onShownChanged: if (!shown)
+            Notifs.seenAt = Date.now()
 
-        // Header: title, Do Not Disturb, Clear all
+        // NOTIFICATIONS · 3 NEW ....... DND  CLEAR ALL
         Item {
             width: parent.width
-            height: 28
+            height: 30
 
-            Text {
-                anchors { left: parent.left; verticalCenter: parent.verticalCenter }
-                text: "Notifications"
-                color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
-                font.weight: Font.Medium
+            Mono {
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - headerButtons.width - 10
+                elide: Text.ElideRight
+                text: "NOTIFICATIONS" + (root.newCount > 0 ? " · " + root.newCount + " NEW" : "")
             }
-
             Row {
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                spacing: 4
-
-                MouseArea {
-                    id: dndBtn
-                    width: 28
-                    height: 28
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: Notifs.dnd = !Notifs.dnd
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 8
-                        color: Theme.colors.surfaceContainerHigh
-                        opacity: dndBtn.containsMouse ? 1 : 0
-                    }
-                    Icon {
-                        anchors.centerIn: parent
-                        name: Notifs.dnd ? "do_not_disturb_on" : "do_not_disturb_off"
-                        color: Notifs.dnd ? Theme.colors.primary : Theme.colors.subtext
-                    }
+                id: headerButtons
+                anchors {
+                    right: parent.right
+                    verticalCenter: parent.verticalCenter
                 }
+                spacing: 6
 
-                MouseArea {
-                    id: clearBtn
-                    visible: root.items.length > 0
-                    width: clearLabel.implicitWidth + 16
+                DashButton {
                     height: 28
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
+                    padding: 10
+                    text: "DND"
+                    lit: Notifs.dnd
+                    onClicked: Notifs.dnd = !Notifs.dnd
+                }
+                DashButton {
+                    visible: root.items.length > 0
+                    height: 28
+                    padding: 10
+                    text: "Clear all"
                     onClicked: Notifs.clearAll()
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 8
-                        color: Theme.colors.surfaceContainerHigh
-                        opacity: clearBtn.containsMouse ? 1 : 0
-                    }
-                    Text {
-                        id: clearLabel
-                        anchors.centerIn: parent
-                        text: "Clear all"
-                        color: clearBtn.containsMouse ? Theme.colors.text : Theme.colors.subtext
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
-                    }
                 }
             }
         }
@@ -136,8 +110,12 @@ MouseArea {
                         required property var modelData
                         notification: modelData
                         inHistory: true
+                        outlined: false
+                        showApp: false
+                        appInCorner: true
+                        isNew: Notifs.isNew(modelData)
                         width: list.width
-                        background: Theme.colors.surfaceContainerHigh
+                        background: Theme.colors.surfaceContainer
                         timeText: Notifs.ago(modelData)
                         onActivated: popup.close()
                     }
@@ -146,26 +124,13 @@ MouseArea {
         }
 
         // Empty state
-        Column {
+        Mono {
             visible: root.items.length === 0
             width: parent.width
-            topPadding: 16
-            bottomPadding: 16
-            spacing: 6
-
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: "notifications"
-                font.pixelSize: 32
-                color: Theme.colors.subtext
-            }
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: "No notifications"
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
-            }
+            horizontalAlignment: Text.AlignHCenter
+            topPadding: 24
+            bottomPadding: 24
+            text: Notifs.dnd ? "DO NOT DISTURB IS ON" : "ALL CLEAR"
         }
     }
 }

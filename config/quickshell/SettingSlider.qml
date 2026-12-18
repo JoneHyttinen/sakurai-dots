@@ -10,11 +10,11 @@ Row {
     property string suffix: ""
     signal edited(real v)
 
-    spacing: 12
+    spacing: 16
 
     SliderBar {
         anchors.verticalCenter: parent.verticalCenter
-        width: 200
+        width: 180
         value: (s.value - s.from) / (s.to - s.from)
         onMoved: v => {
             const raw = s.from + v * (s.to - s.from);
@@ -29,8 +29,7 @@ Row {
         horizontalAlignment: Text.AlignRight
         text: s.value.toFixed(s.decimals) + s.suffix
         color: Theme.colors.text
-        font.family: Theme.font
+        font.family: Theme.monoFont
         font.pixelSize: Theme.fontSize.body
-        font.weight: Font.Medium
     }
 }

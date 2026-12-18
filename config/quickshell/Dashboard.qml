@@ -1,31 +1,26 @@
 import QtQuick
 import QtQuick.Layouts
 
+// The dashboard: a floating, bordered panel under the clock with four tabs.
+// Each page can put something on the right of the tab bar (headerRight).
 BarPopup {
     id: dash
     property var wallpaperPicker: null
     property int tab: 0
 
-    contentWidth: 860
+    floating: true
+    contentWidth: 956
 
-    readonly property var tabs: [
-        {
-            icon: "dashboard",
-            label: "Overview"
-        },
-        {
-            icon: "music_note",
-            label: "Media"
-        },
-        {
-            icon: "monitoring",
-            label: "System"
-        },
-        {
-            icon: "notifications",
-            label: "Notifications"
-        },
-    ]
+    readonly property var tabs: ["Overview", "Media", "System", "Notifications"]
+
+    // Open (if needed) on a tab, by name
+    function show(name) {
+        const i = tabs.findIndex(t => t.toLowerCase() === String(name).toLowerCase());
+        if (i >= 0)
+            tab = i;
+        if (!shown)
+            toggle();
+    }
 
     // Slide the new page in from the side you're moving towards
     property int lastTab: 0
@@ -54,90 +49,72 @@ BarPopup {
         }
     }
 
-    // Tab bar, with one indicator that slides to the selected tab
+    // ── Tab bar ──────────────────────────────────────────
     Item {
-        id: tabBar
         width: parent.width
-        height: 52
+        height: 44
 
         Row {
-            id: tabRow
-            anchors.fill: parent
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 6
 
             Repeater {
-                id: tabRepeater
                 model: dash.tabs
                 delegate: MouseArea {
                     id: tb
-                    required property var modelData
+                    required property string modelData
                     required property int index
                     readonly property bool active: dash.tab === index
-                    readonly property real labelWidth: tabCol.implicitWidth
 
-                    width: tabRow.width / dash.tabs.length
-                    height: tabRow.height
+                    width: tabRow.implicitWidth + 44
+                    height: 36
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: dash.tab = index
 
-                    Column {
-                        id: tabCol
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 10
+                        color: Theme.colors.surfaceContainer
+                        opacity: tb.active ? 1 : tb.containsMouse ? 0.5 : 0
+                        Behavior on opacity { NumberAnimation { duration: 160 } }
+                    }
+                    Row {
+                        id: tabRow
                         anchors.centerIn: parent
-                        spacing: 2
+                        spacing: 10
 
-                        Icon {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            name: tb.modelData.icon
-                            color: tb.active ? Theme.colors.primary : Theme.colors.subtext
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 200
-                                }
-                            }
+                        Rectangle {
+                            visible: tb.active
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6
+                            height: 6
+                            rotation: 45
+                            antialiasing: true
+                            color: Theme.colors.primary
                         }
                         Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: tb.modelData.label
-                            color: tb.active ? Theme.colors.primary : tb.containsMouse ? Theme.colors.text : Theme.colors.subtext
-                            font.family: Theme.font
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: tb.modelData.toUpperCase()
+                            color: tb.active ? Theme.colors.text : tb.containsMouse ? Theme.colors.subtext : Theme.colors.outline
+                            font.family: Theme.monoFont
                             font.pixelSize: Theme.fontSize.small
-                            font.weight: Font.Medium
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 200
-                                }
-                            }
+                            font.weight: tb.active ? Font.Medium : Font.Normal
+                            font.letterSpacing: 3
+                            Behavior on color { ColorAnimation { duration: 160 } }
                         }
                     }
                 }
             }
         }
 
-        // The sliding indicator, as wide as the selected tab's label
-        Rectangle {
-            readonly property var target: tabRepeater.count > dash.tab ? tabRepeater.itemAt(dash.tab) : null
-            readonly property real targetWidth: target ? target.labelWidth + 12 : 0
-
-            anchors.bottom: parent.bottom
-            height: 3
-            radius: 1.5
-            color: Theme.colors.primary
-
-            width: targetWidth
-            x: target ? target.x + (target.width - targetWidth) / 2 : 0
-
-            Behavior on x {
-                NumberAnimation {
-                    duration: 300
-                    easing.type: Easing.OutCubic
-                }
+        // The current page's header extras
+        Loader {
+            anchors {
+                right: parent.right
+                verticalCenter: parent.verticalCenter
             }
-            Behavior on width {
-                NumberAnimation {
-                    duration: 300
-                    easing.type: Easing.OutCubic
-                }
-            }
+            sourceComponent: pages.children[dash.tab]?.headerRight ?? null
         }
     }
 
@@ -147,7 +124,12 @@ BarPopup {
         color: Theme.colors.outlineVariant
     }
 
-    // Pages; the dashboard takes the height of the current one
+    Item {
+        width: 1
+        height: 6
+    }
+
+    // ── Pages; the dashboard takes the height of the current one ──
     StackLayout {
         id: pages
         width: parent.width
@@ -167,6 +149,7 @@ BarPopup {
         }
 
         OverviewPage {
+            active: dash.shown && dash.tab === 0
             dashboard: dash
             wallpaperPicker: dash.wallpaperPicker
             targetScreen: dash.barWindow?.screen ?? null

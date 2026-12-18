@@ -38,14 +38,15 @@ Column {
         Rectangle {
             anchors.fill: parent
             radius: 8
-            color: ib.danger ? Theme.colors.error : Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainerHigh
-            opacity: ib.containsMouse ? 1 : 0
+            color: ib.containsMouse ? Theme.colors.surfaceContainer : "transparent"
+            border.width: 1
+            border.color: ib.containsMouse ? (ib.danger ? Theme.colors.error : Theme.colors.outline) : Theme.colors.outlineVariant
         }
         Icon {
             anchors.centerIn: parent
             name: ib.icon
-            font.pixelSize: 18
-            color: ib.danger && ib.containsMouse ? Theme.colors.surface : Theme.colors.subtext
+            font.pixelSize: 17
+            color: ib.containsMouse ? (ib.danger ? Theme.colors.error : Theme.colors.text) : Theme.colors.subtext
         }
     }
 

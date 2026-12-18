@@ -24,7 +24,9 @@ Column {
                 Rectangle {
                     anchors.fill: parent
                     radius: 10
-                    color: fontBtn.containsMouse || page.fontOpen ? Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainerHigh
+                    color: fontBtn.containsMouse || page.fontOpen ? Theme.colors.surfaceContainer : "transparent"
+                    border.width: 1
+                    border.color: page.fontOpen ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
                 }
                 Row {
                     id: fontBtnRow
@@ -34,7 +36,7 @@ Column {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Config.appearance.font
                         color: Theme.colors.text
-                        font.family: Config.appearance.font
+                        font.family: Theme.monoFont
                         font.pixelSize: Theme.fontSize.body
                     }
                     Icon {
@@ -162,6 +164,20 @@ Column {
         }
 
         SettingRow {
+            label: "Clock font"
+            description: "The big clock on the dashboard"
+
+            SettingChoice {
+                options: ["Noto Serif Display", "Noto Serif", "DejaVu Serif"].filter(f => Qt.fontFamilies().includes(f)).concat([Config.appearance.font]).map(f => ({
+                            value: f,
+                            label: f === Config.appearance.font ? "Same as text" : f
+                        }))
+                current: Config.appearance.serifFont
+                onChosen: v => Config.appearance.serifFont = v
+            }
+        }
+
+        SettingRow {
             label: "Text size"
             description: "Scales all text in the shell"
 
@@ -173,6 +189,87 @@ Column {
                 suffix: "×"
                 value: Config.appearance.fontScale
                 onEdited: v => Config.appearance.fontScale = v
+            }
+        }
+    }
+
+    SettingsSection {
+        title: "Workspaces"
+
+        SettingRow {
+            label: "Style"
+            description: "How the rail draws workspaces"
+
+            Row {
+                spacing: 8
+
+                Repeater {
+                    model: [
+                        { value: "diamonds", label: "Diamonds" },
+                        { value: "dots", label: "Dots" },
+                        { value: "squares", label: "Squares" },
+                        { value: "rings", label: "Rings" },
+                        { value: "numbers", label: "Numbers", glyph: "4" },
+                        { value: "kanji", label: "Kanji", glyph: "四" },
+                    ]
+                    delegate: MouseArea {
+                        id: styleTile
+                        required property var modelData
+                        readonly property bool active: Config.bar.workspaceStyle === modelData.value
+                        width: 68
+                        height: 58
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Config.bar.workspaceStyle = modelData.value
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 10
+                            color: styleTile.active ? Theme.colors.surfaceContainer : styleTile.containsMouse ? Qt.alpha(Theme.colors.surfaceContainer, 0.5) : "transparent"
+                            border.width: 1
+                            border.color: styleTile.active ? Qt.alpha(Theme.colors.primary, 0.75) : styleTile.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
+                        }
+                        Item {
+                            anchors {
+                                horizontalCenter: parent.horizontalCenter
+                                top: parent.top
+                                topMargin: 10
+                            }
+                            width: 20
+                            height: 20
+
+                            WorkspaceMark {
+                                visible: !styleTile.modelData.glyph
+                                anchors.centerIn: parent
+                                kind: styleTile.modelData.value
+                                size: 10
+                                filled: true
+                                active: styleTile.modelData.value !== "rings"
+                                color: styleTile.active ? Theme.colors.primary : Theme.colors.text
+                            }
+                            Text {
+                                visible: !!styleTile.modelData.glyph
+                                anchors.centerIn: parent
+                                text: styleTile.modelData.glyph ?? ""
+                                color: styleTile.active ? Theme.colors.primary : Theme.colors.text
+                                font.family: styleTile.modelData.value === "kanji" ? Theme.sealFont : Theme.monoFont
+                                font.pixelSize: Theme.fontSize.medium
+                            }
+                        }
+                        Text {
+                            anchors {
+                                horizontalCenter: parent.horizontalCenter
+                                bottom: parent.bottom
+                                bottomMargin: 9
+                            }
+                            text: styleTile.modelData.label.toUpperCase()
+                            color: styleTile.active ? Theme.colors.text : Theme.colors.outline
+                            font.family: Theme.monoFont
+                            font.pixelSize: Math.round(9 * Theme.fontScale)
+                            font.letterSpacing: 1.5
+                        }
+                    }
+                }
             }
         }
     }

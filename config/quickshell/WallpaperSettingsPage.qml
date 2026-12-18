@@ -299,10 +299,10 @@ Column {
 
         // Many options, so they wrap instead of sitting beside the label
         Flow {
-            x: 14
-            width: parent.width - 28
-            spacing: 4
-            bottomPadding: 12
+            x: 20
+            width: parent.width - 40
+            spacing: 8
+            bottomPadding: 18
 
             Repeater {
                 model: page.schemes
@@ -311,7 +311,7 @@ Column {
                     required property var modelData
                     readonly property bool active: Config.wallpaper.scheme === modelData.value
 
-                    width: schLabel.implicitWidth + 24
+                    width: schLabel.implicitWidth + 28
                     height: 32
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
@@ -322,8 +322,10 @@ Column {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 10
-                        color: sch.active ? Theme.colors.primary : sch.containsMouse ? Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainerHigh
+                        radius: 9
+                        color: sch.active ? Theme.colors.primary : sch.containsMouse ? Theme.colors.surfaceContainer : "transparent"
+                        border.width: sch.active ? 0 : 1
+                        border.color: sch.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
                         Behavior on color {
                             ColorAnimation {
                                 duration: 120
@@ -333,11 +335,12 @@ Column {
                     Text {
                         id: schLabel
                         anchors.centerIn: parent
-                        text: sch.modelData.label
-                        color: sch.active ? Theme.colors.primaryText : Theme.colors.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
-                        font.weight: Font.Medium
+                        text: String(sch.modelData.label).toUpperCase()
+                        color: sch.active ? Theme.colors.primaryText : sch.containsMouse ? Theme.colors.text : Theme.colors.subtext
+                        font.family: Theme.monoFont
+                        font.pixelSize: Theme.fontSize.tiny
+                        font.weight: sch.active ? Font.Bold : Font.Medium
+                        font.letterSpacing: 2
                     }
                 }
             }

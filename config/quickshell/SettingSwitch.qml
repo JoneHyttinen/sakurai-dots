@@ -1,45 +1,33 @@
 import QtQuick
 
+// Rounded-square switch: filled with the accent and a dark knob when on
 MouseArea {
     id: sw
     property bool checked: false
     signal toggled(bool value)
 
-    width: 46
-    height: 26
+    width: 40
+    height: 22
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: toggled(!checked)
 
     Rectangle {
         anchors.fill: parent
-        radius: height / 2
-        color: sw.checked ? Theme.colors.primary : Theme.colors.surfaceContainerHigh
+        radius: 7
+        color: sw.checked ? Theme.colors.primary : "transparent"
         border.width: sw.checked ? 0 : 1
-        border.color: Theme.colors.outline
-        Behavior on color {
-            ColorAnimation {
-                duration: 150
-            }
-        }
+        border.color: sw.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
+        Behavior on color { ColorAnimation { duration: 150 } }
     }
 
     Rectangle {
         anchors.verticalCenter: parent.verticalCenter
-        x: sw.checked ? parent.width - width - 4 : 4
-        width: sw.checked ? 18 : 14
-        height: width
-        radius: width / 2
+        x: sw.checked ? parent.width - width - 3 : 3
+        width: 16
+        height: 16
+        radius: 5
         color: sw.checked ? Theme.colors.primaryText : Theme.colors.outline
-        Behavior on x {
-            NumberAnimation {
-                duration: 160
-                easing.type: Easing.OutCubic
-            }
-        }
-        Behavior on width {
-            NumberAnimation {
-                duration: 160
-            }
-        }
+        Behavior on x { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
     }
 }

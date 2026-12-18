@@ -55,14 +55,20 @@ MouseArea {
     function cleanLabel(t) { return (t ?? "").replace(/_([^_])/g, "$1"); }
 
     visible: SystemTray.items.values.length > 0
-    implicitWidth: chevron.implicitWidth
-    implicitHeight: chevron.implicitHeight
+    implicitWidth: chip.implicitWidth
+    implicitHeight: chip.implicitHeight
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: { closeMenu(); popup.toggle(); }
 
-    Icon {
-        id: chevron
-        name: popup.shown ? "expand_less" : "expand_more"
+    StatusLabel {
+        id: chip
+        anchors.verticalCenter: parent.verticalCenter
+        chip: true
+        open: popup.shown
+        hovered: root.containsMouse
+        label: popup.shown ? "⌃ TRAY" : "⌄ TRAY"
+        value: ""
     }
 
     // Reads the entries of whichever menu level is currently shown
@@ -76,24 +82,29 @@ MouseArea {
         anchorItem: root
         barWindow: root.win
 
-        readonly property int columns: Math.min(5, SystemTray.items.values.length)
-        contentWidth: root.trayItem ? 240 : columns * 32 + (columns - 1) * 4 + 24
+        readonly property int columns: Math.max(2, Math.min(4, SystemTray.items.values.length))
+        contentWidth: root.trayItem ? 240 : Math.max(180, columns * 38 + (columns - 1) * 6)
 
         onVisibleChanged: if (!visible) root.closeMenu()
+
+        Mono {
+            visible: root.trayItem === null
+            text: "TRAY"
+        }
 
         // Icon grid
         Flow {
             visible: root.trayItem === null
             width: parent.width
-            spacing: 4
+            spacing: 6
 
             Repeater {
                 model: SystemTray.items
                 delegate: MouseArea {
                     id: item
                     required property SystemTrayItem modelData
-                    width: 32
-                    height: 32
+                    width: 38
+                    height: 36
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
@@ -110,17 +121,27 @@ MouseArea {
 
                     Rectangle {
                         anchors.fill: parent
-                        radius: 8
-                        color: Theme.colors.surfaceContainerHigh
-                        opacity: item.containsMouse ? 1 : 0
+                        radius: 9
+                        color: item.containsMouse ? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainer
+                        border.width: item.containsMouse ? 1 : 0
+                        border.color: Theme.colors.outline
                     }
                     IconImage {
                         anchors.centerIn: parent
-                        implicitSize: 20
+                        implicitSize: 18
                         source: item.modelData.icon
                     }
                 }
             }
+        }
+
+        Mono {
+            visible: root.trayItem === null
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            topPadding: 2
+            text: "RIGHT-CLICK FOR MENU"
+            font.letterSpacing: 1.5
         }
 
         // App menu

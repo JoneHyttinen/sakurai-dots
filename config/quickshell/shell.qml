@@ -31,6 +31,10 @@ ShellRoot {
         function toggle(): void {
             Panels.dashboardToggle(Hyprland.focusedMonitor?.name ?? "");
         }
+        // Open on a tab: overview, media, system or notifications
+        function open(tab: string): void {
+            Panels.dashboardShow(Hyprland.focusedMonitor?.name ?? "", tab);
+        }
     }
 
     Variants {

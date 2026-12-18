@@ -81,7 +81,9 @@ Column {
                         Rectangle {
                             anchors.fill: parent
                             radius: 10
-                            color: pickBtn.containsMouse || kind.open ? Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainerHigh
+                            color: pickBtn.containsMouse || kind.open ? Theme.colors.surfaceContainer : "transparent"
+                            border.width: 1
+                            border.color: kind.open ? Qt.alpha(Theme.colors.primary, 0.6) : pickBtn.containsMouse ? Theme.colors.outline : Theme.colors.outlineVariant
                         }
                         Row {
                             id: pickRow
@@ -98,7 +100,7 @@ Column {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: kind.current?.name ?? (kind.value !== "" ? kind.value : "From the Hyprland config")
                                 color: Theme.colors.text
-                                font.family: Theme.font
+                                font.family: Theme.monoFont
                                 font.pixelSize: Theme.fontSize.body
                             }
                             Icon {
@@ -189,8 +191,10 @@ Column {
                     Rectangle {
                         width: parent.width
                         height: 36
-                        radius: 8
-                        color: Theme.colors.surfaceContainerHigh
+                        radius: 9
+                        color: "transparent"
+                        border.width: 1
+                        border.color: custom.activeFocus ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
 
                         TextInput {
                             id: custom

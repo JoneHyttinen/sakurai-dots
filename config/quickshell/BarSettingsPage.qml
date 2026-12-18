@@ -63,31 +63,7 @@ Column {
     }
 
     SettingsSection {
-        title: "Workspaces"
-
-        SettingRow {
-            label: "Style"
-
-            SettingChoice {
-                options: [
-                    {
-                        value: "diamonds",
-                        label: "◆ Diamonds"
-                    },
-                    {
-                        value: "numbers",
-                        label: "Numbers"
-                    },
-                    {
-                        value: "kanji",
-                        label: "一 Kanji"
-                    },
-                ]
-                // Old "dots" setting shows as diamonds
-                current: Config.bar.workspaceStyle === "dots" ? "diamonds" : Config.bar.workspaceStyle
-                onChosen: v => Config.bar.workspaceStyle = v
-            }
-        }
+        title: "Rail"
 
         SettingRow {
             label: "Gaming workspace"

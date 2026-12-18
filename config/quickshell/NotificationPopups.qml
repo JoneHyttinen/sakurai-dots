@@ -15,7 +15,7 @@ PanelWindow {
         bottom: true
     }
     exclusiveZone: 0
-    implicitWidth: 360 + 24 + Theme.frame.radius
+    implicitWidth: 360 + 16
     color: "transparent"
     mask: Region {
         item: panel.visible ? panel : null
@@ -29,8 +29,8 @@ PanelWindow {
         id: panel
         width: parent.width
         // Fits the cards exactly; shrinks to nothing when there are none
-        height: root.hasItems ? stack.implicitHeight + 24 + Theme.frame.radius : 0
-        visible: height > Theme.frame.radius + Theme.radius
+        height: root.hasItems ? stack.implicitHeight + 20 : 0
+        visible: height > 0
         Behavior on height {
             NumberAnimation {
                 duration: 220
@@ -38,15 +38,11 @@ PanelWindow {
             }
         }
 
-        FramePanel {
-            anchors.fill: parent
-            edge: "topRight"
-        }
-
+        // Floating cards, a little below the bar
         Column {
             id: stack
-            x: Theme.frame.radius + 12
-            y: 12
+            x: 8
+            y: 10
             width: 360
             spacing: 8
 
@@ -81,6 +77,8 @@ PanelWindow {
                 delegate: NotificationCard {
                     required property var modelData
                     notification: modelData
+                    toast: true
+                    timeText: Notifs.ago(modelData)
                 }
             }
         }

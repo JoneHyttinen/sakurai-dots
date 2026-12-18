@@ -128,7 +128,10 @@ Column {
                     label: modelData.label
                     description: modelData.description + " · " + modelData.file
 
-                    OpenButton {
+                    DashButton {
+                        height: 32
+                        icon: "edit"
+                        iconSize: 16
                         text: "Open"
                         onClicked: Apps.openFile(fileRow.path)
                     }
@@ -144,9 +147,11 @@ Column {
             label: "Hyprland config folder"
             description: "~/.config/hypr"
 
-            OpenButton {
-                text: "Open folder"
+            DashButton {
+                height: 32
                 icon: "folder_open"
+                iconSize: 16
+                text: "Open folder"
                 onClicked: Apps.openFolder(page.hypr)
             }
         }
@@ -160,39 +165,5 @@ Column {
         color: Theme.colors.subtext
         font.family: Theme.font
         font.pixelSize: Theme.fontSize.small
-    }
-
-    component OpenButton: MouseArea {
-        id: btn
-        property string text
-        property string icon: "edit"
-
-        width: btnRow.implicitWidth + 24
-        height: 34
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 10
-            color: btn.containsMouse ? Theme.colors.surfaceContainerHighest ?? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainerHigh
-        }
-        Row {
-            id: btnRow
-            anchors.centerIn: parent
-            spacing: 8
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: btn.icon
-                color: Theme.colors.subtext
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: btn.text
-                color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.body
-            }
-        }
     }
 }

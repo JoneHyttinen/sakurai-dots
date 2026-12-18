@@ -78,6 +78,7 @@ in
       nerd-fonts.jetbrains-mono
       jetbrains-mono
       noto-fonts-cjk-sans # the seal and kanji workspaces
+      noto-fonts # Noto Serif Display for the dashboard clock
 
       # LazyVim Dependencies
       gcc

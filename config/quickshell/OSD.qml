@@ -43,68 +43,74 @@ PanelWindow {
 
     // Always mapped, just slid out of view, so it appears instantly
     anchors { right: true }
-    exclusiveZone: 0  // the right band's reserved space keeps it flush with the frame
-    implicitWidth: 64
-    implicitHeight: 210 + Theme.frame.radius * 2
+    exclusiveZone: 0  // the right band's reserved space keeps it clear of the frame
+    implicitWidth: 56 + 16
+    implicitHeight: 210
     color: "transparent"
     mask: Region {}  // clicks pass straight through
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "qs-osd"
 
-    Item {
+    // A floating pill: value on top, the bar, then VOL / BRI
+    Rectangle {
         id: panel
-        width: parent.width
+        y: 0
+        width: 56
         height: parent.height
-        x: root.shown ? 0 : width
+        x: root.shown ? 4 : parent.width
+        opacity: root.shown ? 1 : 0
+        radius: 20
+        color: Qt.alpha(Theme.colors.surface, 0.96)
+        border.width: 1
+        border.color: Theme.colors.outlineVariant
         Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on opacity { NumberAnimation { duration: 200 } }
 
-        FramePanel {
-            anchors.fill: parent
-            edge: "rightMid"
+        Text {
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                top: parent.top
+                topMargin: 20
+            }
+            text: root.dimmed ? "—" : Math.round(root.value * 100)
+            color: Theme.colors.text
+            font.family: Theme.monoFont
+            font.pixelSize: Theme.fontSize.body
+            font.weight: Font.Bold
         }
 
-        Column {
-            anchors.centerIn: parent
-            spacing: 10
-
-            Text {
-                anchors.horizontalCenter: parent.horizontalCenter
-                text: root.dimmed ? "Muted" : Math.round(root.value * 100) + "%"
-                color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.small
-                font.weight: Font.Medium
+        // Vertical bar, filled from the bottom
+        Rectangle {
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                top: parent.top
+                topMargin: 50
+                bottom: parent.bottom
+                bottomMargin: 50
             }
+            width: 6
+            radius: 3
+            color: Theme.colors.surfaceContainerHigh
 
-            // Vertical bar, filled from the bottom
             Rectangle {
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 8
-                height: 140
-                radius: 4
-                color: Theme.colors.surfaceContainerHigh
-
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    width: parent.width
-                    height: parent.height * Math.max(0, Math.min(1, root.value))
-                    radius: 4
-                    color: root.dimmed ? Theme.colors.outline : Theme.colors.primary
-                    Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                }
-            }
-
-            Icon {
-                anchors.horizontalCenter: parent.horizontalCenter
-                name: !root.isVolume
-                    ? (root.value < 0.34 ? "brightness_low" : root.value < 0.67 ? "brightness_medium" : "brightness_high")
-                    : root.muted ? "volume_off"
-                    : root.volume < 0.01 ? "volume_mute"
-                    : root.volume < 0.5 ? "volume_down"
-                    : "volume_up"
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: parent.height * Math.max(0, Math.min(1, root.value))
+                radius: 3
                 color: root.dimmed ? Theme.colors.outline : Theme.colors.primary
+                Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: 150 } }
             }
+        }
+
+        Mono {
+            anchors {
+                horizontalCenter: parent.horizontalCenter
+                bottom: parent.bottom
+                bottomMargin: 20
+            }
+            text: !root.isVolume ? "BRI" : root.muted ? "MUTE" : "VOL"
+            color: root.dimmed ? Theme.colors.error : Theme.colors.outline
         }
     }
 }

@@ -19,12 +19,16 @@ MouseArea {
 
     implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: popup.toggle()
 
     StatusLabel {
         id: label
         anchors.verticalCenter: parent.verticalCenter
+        chip: true
+        open: popup.shown
+        hovered: root.containsMouse
         label: "NET"
         value: !root.device ? "OFF" : !root.onWifi ? "ETH" : "WIFI " + Math.round(root.strength * 100) + "%"
         valueColor: root.device ? Theme.colors.text : Theme.colors.error
@@ -166,6 +170,42 @@ MouseArea {
         }
     }
 
+    // IPv4 address of each connected wired device: { name: "192.168.1.24" }
+    property var addresses: ({})
+    Process {
+        id: addrProc
+        command: ["ip", "-4", "-o", "addr", "show"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const out = {};
+                for (const l of text.split("\n")) {
+                    const m = l.match(/^\d+:\s+(\S+)\s+inet\s+([\d.]+)/);
+                    if (m && !out[m[1]])
+                        out[m[1]] = m[2];
+                }
+                root.addresses = out;
+            }
+        }
+    }
+
+    // Four signal bars, lit up to the strength
+    component SignalBars: Row {
+        property real strength: 0  // 0..1
+        property color litColor: Theme.colors.text
+        spacing: 2
+        Repeater {
+            model: 4
+            delegate: Rectangle {
+                required property int index
+                anchors.bottom: parent.bottom
+                width: 3
+                height: 5 + index * 3
+                radius: 1
+                color: parent.strength * 4 > index + 0.25 ? parent.litColor : Theme.colors.surfaceContainerHigh
+            }
+        }
+    }
+
     // Refresh while the popup is open
     Timer {
         interval: 5000
@@ -173,6 +213,13 @@ MouseArea {
         running: popup.shown && root.hasWifi
         triggeredOnStart: true
         onTriggered: root.refresh()
+    }
+    Connections {
+        target: popup
+        function onShownChanged() {
+            if (popup.shown && !addrProc.running)
+                addrProc.running = true;
+        }
     }
 
     // ── Popup ────────────────────────────────────────────
@@ -182,25 +229,28 @@ MouseArea {
         barWindow: root.win
         contentWidth: 330
 
-        Text {
-            text: "Connections"
-            color: Theme.colors.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.small
-            font.weight: Font.Medium
-        }
+        // Wired connections: ETHERNET ...... CONNECTED · 192.168.1.24
+        Repeater {
+            model: Networking.devices.values.filter(d => d.name !== "lo" && d.type !== DeviceType.Wifi)
+            delegate: Item {
+                required property var modelData
+                width: parent.width
+                height: 20
 
-        Column {
-            width: parent.width
-            spacing: 2
-            Repeater {
-                model: Networking.devices.values.filter(d => d.name !== "lo" && d.type !== DeviceType.Wifi)
-                delegate: MenuRow {
-                    required property var modelData
-                    icon: "lan"
-                    label: "Ethernet  ·  " + (modelData.connected ? "Connected" : "Disconnected")
-                    selected: modelData.connected
-                    cursorShape: Qt.ArrowCursor
+                Mono {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "ETHERNET"
+                }
+                Text {
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
+                    }
+                    text: modelData.connected ? "CONNECTED" + (root.addresses[modelData.name] ? " · " + root.addresses[modelData.name] : "") : "UNPLUGGED"
+                    color: modelData.connected ? Theme.colors.text : Theme.colors.outline
+                    font.family: Theme.monoFont
+                    font.pixelSize: Theme.fontSize.tiny
+                    font.letterSpacing: 1
                 }
             }
         }
@@ -209,7 +259,7 @@ MouseArea {
         Column {
             visible: root.hasWifi
             width: parent.width
-            spacing: 6
+            spacing: 8
 
             Rectangle {
                 width: parent.width
@@ -219,18 +269,11 @@ MouseArea {
 
             Item {
                 width: parent.width
-                height: 30
+                height: 26
 
-                Text {
-                    anchors {
-                        left: parent.left
-                        verticalCenter: parent.verticalCenter
-                    }
-                    text: "Wi-Fi"
-                    color: Theme.colors.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.small
-                    font.weight: Font.Medium
+                Mono {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "WI-FI"
                 }
                 SettingSwitch {
                     anchors {
@@ -242,16 +285,13 @@ MouseArea {
                 }
             }
 
-            Text {
+            Mono {
                 visible: root.wifiOn && root.networks.length === 0
                 width: parent.width
                 horizontalAlignment: Text.AlignHCenter
                 topPadding: 6
                 bottomPadding: 6
-                text: "Looking for networks…"
-                color: Theme.colors.subtext
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.small
+                text: "LOOKING FOR NETWORKS…"
             }
 
             // Network list, scrolling when long
@@ -277,7 +317,7 @@ MouseArea {
                             readonly property bool open: root.expanded === modelData.ssid
                             readonly property bool busy: root.connecting === modelData.ssid
                             width: listCol.width
-                            spacing: 4
+                            spacing: 6
 
                             MouseArea {
                                 id: netRow
@@ -297,84 +337,68 @@ MouseArea {
 
                                 Rectangle {
                                     anchors.fill: parent
-                                    radius: 8
-                                    color: Theme.colors.surfaceContainerHigh
-                                    opacity: net.modelData.active || netRow.containsMouse || net.open ? 1 : 0
+                                    radius: 9
+                                    color: Theme.colors.surfaceContainer
+                                    opacity: net.modelData.active || net.open ? 1 : netRow.containsMouse ? 0.5 : 0
                                 }
 
-                                Icon {
-                                    id: sigIcon
+                                SignalBars {
+                                    id: bars
                                     anchors {
                                         left: parent.left
-                                        leftMargin: 10
+                                        leftMargin: 12
                                         verticalCenter: parent.verticalCenter
                                     }
-                                    name: root.wifiIcon(net.modelData.signal / 100)
-                                    color: net.modelData.active ? Theme.colors.primary : Theme.colors.text
+                                    strength: net.modelData.signal / 100
+                                    litColor: net.modelData.active ? Theme.colors.primary : Theme.colors.text
                                 }
 
                                 Text {
                                     anchors {
-                                        left: sigIcon.right
-                                        leftMargin: 10
+                                        left: bars.right
+                                        leftMargin: 14
                                         right: netStatus.left
                                         rightMargin: 8
                                         verticalCenter: parent.verticalCenter
                                     }
                                     text: net.modelData.ssid
                                     elide: Text.ElideRight
-                                    color: net.modelData.active ? Theme.colors.primary : Theme.colors.text
+                                    color: net.modelData.active ? Theme.colors.text : Theme.colors.subtext
                                     font.family: Theme.font
                                     font.pixelSize: Theme.fontSize.body
                                     font.weight: net.modelData.active ? Font.Medium : Font.Normal
                                 }
 
+                                // CONNECTED / SAVED / LOCKED / OPEN; × to forget a saved one
                                 Row {
                                     id: netStatus
                                     anchors {
                                         right: parent.right
-                                        rightMargin: 8
+                                        rightMargin: 12
                                         verticalCenter: parent.verticalCenter
                                     }
                                     spacing: 6
 
-                                    Text {
+                                    Mono {
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: text !== ""
-                                        text: net.busy ? "Connecting…" : net.modelData.active ? "Connected" : net.isSaved ? "Saved" : ""
-                                        color: Theme.colors.subtext
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSize.tiny
+                                        text: net.busy ? "…" : net.modelData.active ? "CONNECTED" : net.isSaved ? "SAVED" : net.modelData.secure ? "LOCKED" : "OPEN"
+                                        color: net.modelData.active ? Theme.colors.primary : Theme.colors.outline
                                     }
-                                    Icon {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        visible: net.modelData.secure
-                                        name: "lock"
-                                        font.pixelSize: 14
-                                        color: Theme.colors.subtext
-                                    }
-                                    // Forget a saved network
                                     MouseArea {
                                         id: forgetBtn
-                                        visible: net.isSaved
+                                        visible: net.isSaved && netRow.containsMouse
                                         anchors.verticalCenter: parent.verticalCenter
-                                        width: 24
-                                        height: 24
+                                        width: 18
+                                        height: 18
                                         hoverEnabled: true
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: root.forget(net.modelData.ssid)
 
-                                        Rectangle {
-                                            anchors.fill: parent
-                                            radius: 6
-                                            color: Theme.colors.error
-                                            opacity: forgetBtn.containsMouse ? 1 : 0
-                                        }
                                         Icon {
                                             anchors.centerIn: parent
-                                            name: "delete"
-                                            font.pixelSize: 16
-                                            color: forgetBtn.containsMouse ? Theme.colors.surface : Theme.colors.subtext
+                                            name: "close"
+                                            font.pixelSize: 15
+                                            color: forgetBtn.containsMouse ? Theme.colors.error : Theme.colors.outline
                                         }
                                     }
                                 }
@@ -388,21 +412,23 @@ MouseArea {
 
                                 Rectangle {
                                     width: parent.width - connectBtn.width - 6
-                                    height: 34
-                                    radius: 8
-                                    color: Theme.colors.surfaceContainerHigh
+                                    height: 32
+                                    radius: 9
+                                    color: "transparent"
+                                    border.width: 1
+                                    border.color: pass.activeFocus ? Qt.alpha(Theme.colors.primary, 0.6) : Theme.colors.outlineVariant
 
                                     TextInput {
                                         id: pass
                                         anchors {
                                             fill: parent
-                                            leftMargin: 10
-                                            rightMargin: 10
+                                            leftMargin: 12
+                                            rightMargin: 12
                                         }
                                         verticalAlignment: TextInput.AlignVCenter
                                         echoMode: TextInput.Password
                                         color: Theme.colors.text
-                                        font.family: Theme.font
+                                        font.family: Theme.monoFont
                                         font.pixelSize: Theme.fontSize.body
                                         clip: true
                                         onVisibleChanged: if (visible) {
@@ -411,39 +437,21 @@ MouseArea {
                                         }
                                         onAccepted: root.connect(net.modelData, text)
 
-                                        Text {
+                                        Mono {
                                             visible: pass.text === ""
                                             anchors.verticalCenter: parent.verticalCenter
-                                            text: "Password"
-                                            color: Theme.colors.outline
-                                            font: pass.font
+                                            text: "PASSWORD"
                                         }
                                     }
                                 }
 
-                                MouseArea {
+                                DashButton {
                                     id: connectBtn
-                                    width: connectLabel.implicitWidth + 24
-                                    height: 34
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
+                                    height: 32
+                                    padding: 12
+                                    filled: true
+                                    text: net.busy ? "…" : "Join"
                                     onClicked: root.connect(net.modelData, pass.text)
-
-                                    Rectangle {
-                                        anchors.fill: parent
-                                        radius: 8
-                                        color: Theme.colors.primary
-                                        opacity: connectBtn.containsMouse ? 0.85 : 1
-                                    }
-                                    Text {
-                                        id: connectLabel
-                                        anchors.centerIn: parent
-                                        text: net.busy ? "…" : "Connect"
-                                        color: Theme.colors.primaryText
-                                        font.family: Theme.font
-                                        font.pixelSize: Theme.fontSize.small
-                                        font.weight: Font.Medium
-                                    }
                                 }
                             }
                         }
@@ -463,26 +471,27 @@ MouseArea {
             }
         }
 
-        Rectangle {
+        Row {
             width: parent.width
-            height: 1
-            color: Theme.colors.outlineVariant
-        }
+            spacing: 8
 
-        MenuRow {
-            icon: "terminal"
-            label: "Open nmtui"
-            onClicked: {
-                popup.close();
-                Apps.runInTerminal(["nmtui"]);
+            DashButton {
+                width: (parent.width - parent.spacing) / 2
+                height: 34
+                text: "nmtui"
+                onClicked: {
+                    popup.close();
+                    Apps.runInTerminal(["nmtui"]);
+                }
             }
-        }
-        MenuRow {
-            icon: "settings"
-            label: "Network settings"
-            onClicked: {
-                popup.close();
-                Quickshell.execDetached(["nm-connection-editor"]);
+            DashButton {
+                width: (parent.width - parent.spacing) / 2
+                height: 34
+                text: "Settings"
+                onClicked: {
+                    popup.close();
+                    Quickshell.execDetached(["nm-connection-editor"]);
+                }
             }
         }
     }

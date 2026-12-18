@@ -74,9 +74,21 @@ Only use color roles that stay readable in the monochrome scheme (`primary`, `se
   `DockPins` (`~/.local/state/quickshell/dock.json`).
 - Frame: `Frame.qml` paints the screen frame; panels attach to it with `FramePanel.qml`
   (Canvas; edges "top" | "bottom" | "right" | "topRight" | "rightMid" with concave fillets).
-  `BarPopup.qml` is the shared popup (slides out of the frame, focus grab, `shown`/`close()`).
+  `BarPopup.qml` is the shared popup (focus grab, `shown`/`close()`): a floating bordered panel
+  under its bar item, kept clear of the screen edges (`floating: false` = old slide-out-of-frame).
+  Toasts (`NotificationPopups`, `NotificationCard` with `toast: true`) and the OSD float too.
+- Bar status: `StatusLabel` ("VOL 72"; `chip: true` = outlined, lit while its popup is open).
+- Dashboard (`Dashboard.qml`): tabs Overview / Media / System / Notifications. Each page may set
+  `property Component headerRight` for the right side of the tab bar. Building blocks: `DashCard`
+  (bordered card, caption/trailing), `DashButton` (outlined, `filled`, `lit`), `Mono` (spaced mono
+  caption), `ToggleTile`, `LevelRow`, `Waveform` (`mirrored` for the spectrum).
+  IPC: `qs ipc call dashboard toggle` / `qs ipc call dashboard open <tab>`.
+- Shared look: `Seal` (the hanko), `WorkspaceMark` (diamonds/dots/squares/rings).
 - Windows: `SettingsWindow.qml` (title "Quickshell Settings") and `KeybindsWindow.qml` (title "Keybinds")
-  are FloatingWindows, floated/centered by a window rule. Open them via IPC (`qs ipc call settings toggle`).
+  are FloatingWindows, floated/centered by a window rule. Open them via IPC (`qs ipc call settings toggle`,
+  `qs ipc call settings find <text>`). Settings pages are `SettingsSection` (mono caption + bordered card)
+  of `SettingRow`s; the search finds every `SettingRow` by label/description, so new settings
+  are searchable automatically. Controls: `SettingSwitch`, `SettingChoice` (segmented), `SettingSlider`.
 - `HyprSettingsWriter.qml` turns settings into `~/.local/state/hypr/settings.lua` and `apps.lua`.
 
 ### Conventions and gotchas (learned the hard way)
@@ -112,8 +124,12 @@ status labels in JetBrains Mono (`VOL 100  NET ETH  MEM 69% ▬  3 NEW  ⚙`). O
 Kanji only for the seal (and optional workspace style). Subtle 1px lines, corner marks on the wallpaper.
 
 Phases:
-1. Rail, island bar, status labels, fonts, wider left frame (`frameLeft`). — **written, being tested**
-2. Dashboard: clock + month calendar side by side, 3 toggle cards, small media card with waveform.
+1. Rail, island bar, status labels, fonts, wider left frame (`frameLeft`). — **done**
+2. Dashboard: floating bordered panel, mono tabs; all four tabs rebuilt from the dashboard mockups
+   (Overview: clock+calendar | 6 toggles + levels | media + power; Media: big cover, serif title,
+   spectrum; System: CPU/MEM/GPU graphs, network, disks, processes; Notifications: grouped cards
+   in two columns). Then bar popups (tray, volume, network, notifications), toasts, OSD and the
+   Settings window restyled to match. — **written, being tested**
 3. Dock: rounded tiles with line icons and mono labels below; running = filled tile; no memory ring.
 4. Details: corner marks, softened accent glow on the focused window, popups matching the islands.
 

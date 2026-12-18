@@ -83,6 +83,10 @@ PanelWindow {
             if (screenName === bar.screen?.name)
                 dashboard.toggle();
         }
+        function onDashboardShow(screenName, tab) {
+            if (screenName === bar.screen?.name)
+                dashboard.show(tab);
+        }
     }
 
     Item {

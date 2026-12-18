@@ -47,44 +47,11 @@ Column {
     }
 
     // A button with an icon
-    component ActionButton: MouseArea {
-        id: ab
-        property string icon
+    component ActionButton: DashButton {
         property string label
-        width: abRow.implicitWidth + 24
-        height: 36
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-
-        Rectangle {
-            anchors.fill: parent
-            radius: 10
-            color: ab.containsMouse ? Theme.colors.primary : Theme.colors.surfaceContainerHigh
-            Behavior on color {
-                ColorAnimation {
-                    duration: 120
-                }
-            }
-        }
-        Row {
-            id: abRow
-            anchors.centerIn: parent
-            spacing: 8
-            Icon {
-                anchors.verticalCenter: parent.verticalCenter
-                name: ab.icon
-                font.pixelSize: 18
-                color: ab.containsMouse ? Theme.colors.primaryText : Theme.colors.text
-            }
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: ab.label
-                color: ab.containsMouse ? Theme.colors.primaryText : Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.small
-                font.weight: Font.Medium
-            }
-        }
+        height: 34
+        iconSize: 16
+        text: label
     }
 
     SettingsSection {
@@ -149,11 +116,11 @@ Column {
         title: "Shortcuts"
 
         Flow {
-            x: 12
-            width: parent.width - 24
-            spacing: 8
-            topPadding: 12
-            bottomPadding: 12
+            x: 20
+            width: parent.width - 40
+            spacing: 10
+            topPadding: 18
+            bottomPadding: 18
 
             ActionButton {
                 icon: "folder_open"

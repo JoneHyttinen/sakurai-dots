@@ -10,6 +10,12 @@ Singleton {
     property var popups: []
     property bool dnd: false
     property int unread: 0
+    // When the history was last looked at; newer ones get a "new" marker
+    property real seenAt: 0
+
+    function isNew(n) {
+        return (receivedAt[n.id] ?? 0) > seenAt;
+    }
 
     // Receive times, keyed by notification id
     property var receivedAt: ({})

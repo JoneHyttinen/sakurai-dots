@@ -27,6 +27,7 @@ Singleton {
     }
 
     signal dashboardToggle(string screenName)
+    signal dashboardShow(string screenName, string tab)
     signal settingsOpen()
 
 }

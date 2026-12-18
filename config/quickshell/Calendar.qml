@@ -1,82 +1,47 @@
 import QtQuick
 
+// Month grid in mono: weekday heads, this month's days, today on an accent
+// tile, days already gone dimmed. Scroll to change month; the arrows live
+// with the clock (shiftMonth / isCurrent).
 Column {
     id: cal
     property date today: new Date()
     property date shown: new Date()  // the month on display
-    spacing: 6
+    readonly property bool isCurrent: shown.getFullYear() === today.getFullYear() && shown.getMonth() === today.getMonth()
+    readonly property bool isPast: shown.getFullYear() * 12 + shown.getMonth() < today.getFullYear() * 12 + today.getMonth()
+    readonly property int offset: (new Date(shown.getFullYear(), shown.getMonth(), 1).getDay() + 6) % 7  // Monday = 0
+    readonly property int daysInMonth: new Date(shown.getFullYear(), shown.getMonth() + 1, 0).getDate()
+    readonly property real cellWidth: width / 7
 
-    function dayAt(i) {
-        const first = new Date(shown.getFullYear(), shown.getMonth(), 1);
-        const offset = (first.getDay() + 6) % 7;  // Monday = 0
-        return new Date(shown.getFullYear(), shown.getMonth(), 1 - offset + i);
-    }
+    spacing: 2
+
     function shiftMonth(n) {
         shown = new Date(shown.getFullYear(), shown.getMonth() + n, 1);
     }
-
-    // Month and navigation
-    Item {
-        width: parent.width
-        height: 28
-
-        Text {
-            anchors { left: parent.left; leftMargin: 4; verticalCenter: parent.verticalCenter }
-            text: Qt.formatDate(cal.shown, "MMMM yyyy")
-            color: Theme.colors.text
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.body
-            font.weight: Font.Medium
-        }
-
-        Row {
-            anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-            spacing: 2
-
-            Repeater {
-                model: [{ icon: "chevron_left", n: -1 }, { icon: "chevron_right", n: 1 }]
-                delegate: MouseArea {
-                    id: nav
-                    required property var modelData
-                    width: 26
-                    height: 26
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: cal.shiftMonth(modelData.n)
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: 8
-                        color: Theme.colors.surfaceContainerHigh
-                        opacity: nav.containsMouse ? 1 : 0
-                    }
-                    Icon {
-                        anchors.centerIn: parent
-                        name: nav.modelData.icon
-                        color: Theme.colors.subtext
-                    }
-                }
-            }
-        }
+    function reset() {
+        shown = today;
     }
 
-    // Weekdays
+    // Weekday heads
     Row {
         Repeater {
-            model: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]
+            model: ["MO", "TU", "WE", "TH", "FR", "SA", "SU"]
             delegate: Text {
                 required property string modelData
-                width: cal.width / 7
+                width: cal.cellWidth
+                height: 26
                 horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 text: modelData
-                color: Theme.colors.subtext
-                font.family: Theme.font
+                color: Theme.colors.outline
+                font.family: Theme.monoFont
                 font.pixelSize: Theme.fontSize.tiny
+                font.letterSpacing: 1
             }
         }
     }
 
-    // Days: six weeks, so every month fits
+    // Always six rows, so the card doesn't jump between months
     Grid {
         columns: 7
 
@@ -84,31 +49,37 @@ Column {
             model: 42
             delegate: Item {
                 required property int index
-                readonly property date day: cal.dayAt(index)
-                readonly property bool inMonth: day.getMonth() === cal.shown.getMonth()
-                readonly property bool isToday: day.toDateString() === cal.today.toDateString()
+                readonly property int day: index - cal.offset + 1
+                readonly property bool inMonth: day >= 1 && day <= cal.daysInMonth
+                readonly property bool isToday: cal.isCurrent && day === cal.today.getDate()
+                readonly property bool gone: cal.isPast || (cal.isCurrent && day < cal.today.getDate())
 
-                width: cal.width / 7
+                width: cal.cellWidth
                 height: 28
 
                 Rectangle {
+                    visible: parent.isToday
                     anchors.centerIn: parent
-                    width: 26
-                    height: 26
-                    radius: 13
-                    color: parent.isToday ? Theme.colors.primary : "transparent"
+                    width: Math.min(parent.width - 2, 40)
+                    height: 28
+                    radius: 8
+                    color: Theme.colors.primary
                 }
                 Text {
+                    visible: parent.inMonth
                     anchors.centerIn: parent
-                    text: parent.day.getDate()
-                    color: parent.isToday ? Theme.colors.primaryText
-                        : parent.inMonth ? Theme.colors.text
-                        : Theme.colors.outline
-                    font.family: Theme.font
+                    text: parent.day
+                    color: parent.isToday ? Theme.colors.primaryText : parent.gone ? Theme.colors.outline : Theme.colors.text
+                    font.family: Theme.monoFont
                     font.pixelSize: Theme.fontSize.small
                     font.weight: parent.isToday ? Font.Bold : Font.Normal
                 }
             }
         }
+    }
+
+    WheelHandler {
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => cal.shiftMonth(event.angleDelta.y > 0 ? -1 : 1)
     }
 }

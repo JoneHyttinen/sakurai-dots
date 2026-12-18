@@ -6,21 +6,23 @@ import Quickshell.Services.Mpris
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
 
+// Media tab: the player card (big cover, serif title, progress, controls,
+// volume) and the cava spectrum under it. Players are picked in the header.
 Item {
     id: page
     property bool active: false  // true while this tab is showing; runs the visualizer
     property var dashboard: null  // closed when jumping to the player
 
-    // The player picked in the list, or else the one that's playing
+    // The player picked in the header, or else the one that's playing
     property var chosen: null
     readonly property var players: Mpris.players.values
     readonly property var player: (chosen !== null && players.includes(chosen)) ? chosen : players.find(p => p.isPlaying) ?? players[0] ?? null
+    readonly property bool playing: player?.isPlaying ?? false
 
     // Visualizer levels from cava, 0..1
     property var levels: []
 
     // Volume: the player's own where supported, otherwise the system volume
-    property bool volumeOpen: false
     readonly property PwNode sink: Pipewire.defaultAudioSink
     readonly property bool playerVolume: player?.volumeSupported ?? false
     readonly property real vol: playerVolume ? player.volume : (sink?.audio?.volume ?? 0)
@@ -33,10 +35,6 @@ Item {
             sink.audio.volume = v;
     }
 
-    PwObjectTracker {
-        objects: [page.sink]
-    }
-
     // Spotify reports cover art at an address that doesn't serve the image
     function artUrl(url) {
         if (!url)
@@ -46,151 +44,78 @@ Item {
     function fmt(s) {
         if (!isFinite(s) || s < 0)
             s = 0;
-        const m = Math.floor(s / 60);
+        const h = Math.floor(s / 3600);
+        const m = Math.floor(s % 3600 / 60);
         const sec = Math.floor(s % 60);
-        return m + ":" + (sec < 10 ? "0" : "") + sec;
+        const pad = n => (n < 10 ? "0" : "") + n;
+        return h > 0 ? h + ":" + pad(m) + ":" + pad(sec) : m + ":" + pad(sec);
+    }
+
+    // "GOTHIC SUMMER · 2024"
+    readonly property string albumLine: {
+        const year = String(player?.metadata?.["xesam:contentCreated"] ?? "").slice(0, 4);
+        return [player?.trackAlbum, /^\d{4}$/.test(year) ? year : ""].filter(s => s).join(" · ").toUpperCase();
+    }
+
+    // Right of the tab bar: one chip per player
+    property Component headerRight: Component {
+        Row {
+            spacing: 8
+
+            Repeater {
+                model: page.players
+                delegate: DashButton {
+                    required property var modelData
+                    height: 32
+                    text: modelData.identity
+                    filled: modelData === page.player
+                    onClicked: page.chosen = modelData
+                }
+            }
+        }
     }
 
     implicitHeight: col.implicitHeight
+
+    PwObjectTracker {
+        objects: [page.sink]
+    }
 
     // Players don't report their position continuously, so ask once a second
     Timer {
         interval: 1000
         repeat: true
-        running: page.active && (page.player?.isPlaying ?? false)
+        running: page.active && page.playing
         onTriggered: page.player?.positionChanged()
     }
 
     Process {
-        running: page.active && Config.performance.visualizer
+        running: page.active && page.playing && Config.performance.visualizer
         command: ["cava", "-p", Quickshell.env("HOME") + "/.config/quickshell/cava.conf"]
         stdout: SplitParser {
-            onRead: data => {
-                page.levels = data.split(";").filter(s => s !== "").map(n => Number(n) / 100);
-            }
+            onRead: data => page.levels = data.split(";").filter(s => s !== "").map(n => Number(n) / 100)
         }
         onRunningChanged: if (!running)
             page.levels = []
     }
 
-    // ── A round control button ───────────────────────────
-    component ControlButton: MouseArea {
-        id: btn
-        property string icon
-        property bool on: false     // shuffle/repeat enabled
-        property bool big: false    // the play/pause button
-
-        width: big ? 52 : 38
-        height: width
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-
-        Rectangle {
-            anchors.fill: parent
-            radius: width / 2
-            color: btn.big ? Theme.colors.primary : Theme.colors.surfaceContainerHigh
-            opacity: btn.big ? 1 : (btn.containsMouse ? 1 : 0)
-            scale: btn.pressed ? 0.92 : 1
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 120
-                }
-            }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: 100
-                }
-            }
-        }
-        Icon {
-            anchors.centerIn: parent
-            name: btn.icon
-            font.pixelSize: btn.big ? 28 : 22
-            color: btn.big ? Theme.colors.primaryText : btn.on ? Theme.colors.primary : Theme.colors.text
-        }
-    }
-
     Column {
         id: col
         width: parent.width
-        spacing: 12
-
-        // ── Players (when there's more than one) ─────────
-        Row {
-            visible: page.players.length > 1
-            spacing: 6
-
-            Repeater {
-                model: page.players
-                delegate: MouseArea {
-                    id: chip
-                    required property var modelData
-                    readonly property bool selected: modelData === page.player
-                    readonly property var entry: DesktopEntries.heuristicLookup(modelData.desktopEntry ?? "")
-
-                    width: chipRow.implicitWidth + 20
-                    height: 30
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: page.chosen = modelData
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: chip.selected ? Theme.colors.primary : chip.containsMouse ? Theme.colors.surfaceContainerHigh : Theme.colors.surfaceContainer
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: 150
-                            }
-                        }
-                    }
-                    Row {
-                        id: chipRow
-                        anchors.centerIn: parent
-                        spacing: 6
-
-                        IconImage {
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: chip.entry !== null
-                            implicitSize: 16
-                            source: chip.entry ? Quickshell.iconPath(chip.entry.icon) : ""
-                        }
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: chip.modelData.identity
-                            color: chip.selected ? Theme.colors.primaryText : Theme.colors.text
-                            font.family: Theme.font
-                            font.pixelSize: Theme.fontSize.small
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
-            }
-        }
+        spacing: 16
 
         // ── Nothing playing ──────────────────────────────
-        Rectangle {
+        DashCard {
             visible: page.player === null
             width: parent.width
-            height: 200
-            radius: Theme.radius
-            color: Theme.colors.surfaceContainer
 
-            Column {
-                anchors.centerIn: parent
-                spacing: 8
-                Icon {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    name: "music_off"
-                    font.pixelSize: 40
-                    color: Theme.colors.outline
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "Nothing playing"
-                    color: Theme.colors.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.body
+            Item {
+                width: parent.width
+                height: 160
+
+                Mono {
+                    anchors.centerIn: parent
+                    text: "◆ NOTHING PLAYING"
                 }
             }
         }
@@ -199,15 +124,15 @@ Item {
         ClippingRectangle {
             visible: page.player !== null
             width: parent.width
-            height: 300
-            radius: Theme.radius
-            color: Theme.colors.surfaceContainer
+            height: 260
+            radius: Theme.radius + 2
+            color: "transparent"
 
-            // Blurred album art in the background, dimmed so text stays readable
+            // Blurred album art behind everything, very faint
             Image {
                 id: bgArt
                 anchors.fill: parent
-                source: page.artUrl(page.player?.trackArtUrl)
+                source: Config.performance.mediaBlur ? page.artUrl(page.player?.trackArtUrl) : ""
                 fillMode: Image.PreserveAspectCrop
                 asynchronous: true
                 visible: false
@@ -220,14 +145,17 @@ Item {
                 blur: 1.0
                 blurMax: 64
                 saturation: 0.1
+                opacity: 0.18
             }
             Rectangle {
                 anchors.fill: parent
-                color: Theme.colors.surfaceContainer
-                opacity: bgArt.status === Image.Ready && Config.performance.mediaBlur ? 0.72 : 1
+                radius: Theme.radius + 2
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.colors.outlineVariant
             }
 
-            // Album art
+            // Cover
             ClippingRectangle {
                 id: art
                 anchors {
@@ -235,8 +163,8 @@ Item {
                     top: parent.top
                     margins: 20
                 }
-                width: 180
-                height: 180
+                width: 220
+                height: 220
                 radius: 14
                 color: Theme.colors.surfaceContainerHigh
 
@@ -265,52 +193,87 @@ Item {
                 }
             }
 
-            // Track info, progress and controls
+            // Track info
             Column {
+                id: info
                 anchors {
                     left: art.right
-                    leftMargin: 24
+                    leftMargin: 26
                     right: parent.right
                     rightMargin: 20
-                    verticalCenter: art.verticalCenter
+                    top: art.top
+                    topMargin: 6
                 }
                 spacing: 4
 
+                Row {
+                    spacing: 8
+                    Rectangle {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 7
+                        height: 7
+                        rotation: 45
+                        antialiasing: true
+                        color: page.playing ? Theme.colors.primary : Theme.colors.outline
+                    }
+                    Mono {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: page.playing ? "NOW PLAYING" : "PAUSED"
+                    }
+                }
                 Text {
                     width: parent.width
                     text: page.player?.trackTitle || "Unknown title"
                     elide: Text.ElideRight
                     color: Theme.colors.text
-                    font.family: Theme.font
-                    font.pixelSize: Math.round(22 * Theme.fontScale)
-                    font.weight: Font.Bold
+                    font.family: Theme.serifFont
+                    font.pixelSize: Math.round(40 * Theme.fontScale)
+                    font.weight: Font.Medium
                 }
                 Text {
                     width: parent.width
                     text: page.player?.trackArtist || page.player?.identity || ""
                     elide: Text.ElideRight
-                    color: Theme.colors.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.medium
-                }
-                Text {
-                    width: parent.width
-                    visible: text !== ""
-                    text: page.player?.trackAlbum ?? ""
-                    elide: Text.ElideRight
                     color: Theme.colors.subtext
                     font.family: Theme.font
+                    font.pixelSize: Theme.fontSize.large
+                }
+                Mono {
+                    visible: text !== ""
+                    width: parent.width
+                    topPadding: 4
+                    elide: Text.ElideRight
+                    text: page.albumLine
+                }
+            }
+
+            // Progress; drag to seek
+            Item {
+                id: progress
+                anchors {
+                    left: info.left
+                    right: info.right
+                    bottom: controls.top
+                    bottomMargin: 18
+                }
+                height: 20
+
+                Text {
+                    id: posText
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: page.fmt(page.player?.position ?? 0)
+                    color: Theme.colors.subtext
+                    font.family: Theme.monoFont
                     font.pixelSize: Theme.fontSize.small
                 }
-
-                Item {
-                    width: 1
-                    height: 14
-                }
-
-                // Progress; drag to seek
                 SliderBar {
-                    width: parent.width
+                    anchors {
+                        left: posText.right
+                        leftMargin: 14
+                        right: lenText.left
+                        rightMargin: 14
+                        verticalCenter: parent.verticalCenter
+                    }
                     live: false
                     value: (page.player?.length ?? 0) > 0 ? page.player.position / page.player.length : 0
                     onMoved: v => {
@@ -320,155 +283,108 @@ Item {
                         page.player.positionChanged();
                     }
                 }
-                Item {
-                    width: parent.width
-                    height: 18
-
-                    Text {
-                        anchors.left: parent.left
-                        text: page.fmt(page.player?.position ?? 0)
-                        color: Theme.colors.subtext
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.tiny
+                Text {
+                    id: lenText
+                    anchors {
+                        right: parent.right
+                        verticalCenter: parent.verticalCenter
                     }
-                    Text {
-                        anchors.right: parent.right
-                        text: page.fmt(page.player?.length ?? 0)
-                        color: Theme.colors.subtext
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.tiny
-                    }
-                }
-
-                Item {
-                    width: 1
-                    height: 6
-                }
-
-                Row {
-                    spacing: 10
-
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player?.shuffleSupported ?? false
-                        icon: "shuffle"
-                        on: page.player?.shuffle ?? false
-                        onClicked: page.player.shuffle = !page.player.shuffle
-                    }
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        icon: "skip_previous"
-                        onClicked: page.player?.previous()
-                    }
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        big: true
-                        icon: page.player?.isPlaying ? "pause" : "play_arrow"
-                        onClicked: page.player?.togglePlaying()
-                    }
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        icon: "skip_next"
-                        onClicked: page.player?.next()
-                    }
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        visible: page.player?.loopSupported ?? false
-                        readonly property int loop: page.player?.loopState ?? MprisLoopState.None
-                        icon: loop === MprisLoopState.Track ? "repeat_one" : "repeat"
-                        on: loop !== MprisLoopState.None
-                        // Off → whole playlist → one track → off
-                        onClicked: page.player.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
-                    }
-                    // Volume: click to show the slider, scroll to adjust
-                    ControlButton {
-                        anchors.verticalCenter: parent.verticalCenter
-                        icon: page.vol < 0.01 ? "volume_mute" : page.vol < 0.5 ? "volume_down" : "volume_up"
-                        on: page.volumeOpen
-                        onClicked: page.volumeOpen = !page.volumeOpen
-                        onWheel: w => page.setVol(page.vol + (w.angleDelta.y > 0 ? 0.05 : -0.05))
-                    }
-
-                    SliderBar {
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: page.volumeOpen ? 120 : 0
-                        visible: width > 0
-                        value: page.vol
-                        onMoved: v => page.setVol(v)
-                        Behavior on width {
-                            NumberAnimation {
-                                duration: 180
-                                easing.type: Easing.OutCubic
-                            }
-                        }
-                    }
+                    text: page.fmt(page.player?.length ?? 0)
+                    color: Theme.colors.subtext
+                    font.family: Theme.monoFont
+                    font.pixelSize: Theme.fontSize.small
                 }
             }
 
-            // ── Waveform driven by the audio ─────────────
-            Canvas {
-                id: wave
+            // Controls
+            Row {
+                id: controls
                 anchors {
-                    left: parent.left
-                    right: parent.right
-                    bottom: parent.bottom
-                    margins: 20
+                    left: info.left
+                    bottom: art.bottom
+                    bottomMargin: 8
                 }
+                spacing: 8
+
+                DashButton {
+                    visible: page.player?.shuffleSupported ?? false
+                    width: 42
+                    height: 42
+                    icon: "shuffle"
+                    lit: page.player?.shuffle ?? false
+                    onClicked: page.player.shuffle = !page.player.shuffle
+                }
+                DashButton {
+                    width: 42
+                    height: 42
+                    icon: "skip_previous"
+                    onClicked: page.player?.previous()
+                }
+                DashButton {
+                    width: 60
+                    height: 42
+                    filled: true
+                    icon: page.playing ? "pause" : "play_arrow"
+                    iconSize: 22
+                    onClicked: page.player?.togglePlaying()
+                }
+                DashButton {
+                    width: 42
+                    height: 42
+                    icon: "skip_next"
+                    onClicked: page.player?.next()
+                }
+                DashButton {
+                    visible: page.player?.loopSupported ?? false
+                    readonly property int loop: page.player?.loopState ?? MprisLoopState.None
+                    width: 42
+                    height: 42
+                    icon: loop === MprisLoopState.Track ? "repeat_one" : "repeat"
+                    lit: loop !== MprisLoopState.None
+                    // Off → whole playlist → one track → off
+                    onClicked: page.player.loopState = loop === MprisLoopState.None ? MprisLoopState.Playlist : loop === MprisLoopState.Playlist ? MprisLoopState.Track : MprisLoopState.None
+                }
+            }
+
+            // Volume; scroll anywhere on it too
+            Item {
+                anchors {
+                    right: info.right
+                    verticalCenter: controls.verticalCenter
+                }
+                width: 280
+                height: 26
+
+                LevelRow {
+                    anchors.fill: parent
+                    label: "VOL"
+                    mutable: false
+                    value: page.vol
+                    onMoved: v => page.setVol(v)
+                }
+                WheelHandler {
+                    onWheel: event => page.setVol(page.vol + (event.angleDelta.y > 0 ? 0.05 : -0.05))
+                }
+            }
+        }
+
+        // ── Spectrum ─────────────────────────────────────
+        DashCard {
+            visible: page.player !== null && Config.performance.visualizer
+            width: parent.width
+            caption: "SPECTRUM"
+            trailing: page.levels.length > 0 ? "CAVA · " + page.levels.length + " BARS" : page.playing ? "CAVA" : "PAUSED"
+            spacing: 14
+
+            Waveform {
+                width: parent.width
                 height: 64
-
-                readonly property string fillColor: Theme.colors.primary
-                onFillColorChanged: requestPaint()
-
-                visible: Config.performance.visualizer
-
-                Connections {
-                    target: page
-                    function onLevelsChanged() {
-                        wave.requestPaint();
-                    }
-                }
-
-                // A smooth curve through the levels, mirrored around the middle
-                onPaint: {
-                    const ctx = getContext("2d");
-                    ctx.reset();
-
-                    const v = page.levels;
-                    const n = v.length;
-                    if (n < 2)
-                        return;
-
-                    const w = width, mid = height / 2;
-                    const pts = v.map((l, i) => ({
-                                x: i / (n - 1) * w,
-                                y: Math.max(1, l * mid)
-                            }));
-
-                    ctx.fillStyle = fillColor;
-                    ctx.globalAlpha = 0.8;
-                    ctx.beginPath();
-
-                    // Upper edge, left to right
-                    ctx.moveTo(0, mid - pts[0].y);
-                    for (let i = 0; i < n - 1; i++) {
-                        const cx = (pts[i].x + pts[i + 1].x) / 2;
-                        const cy = mid - (pts[i].y + pts[i + 1].y) / 2;
-                        ctx.quadraticCurveTo(pts[i].x, mid - pts[i].y, cx, cy);
-                    }
-                    ctx.lineTo(w, mid - pts[n - 1].y);
-
-                    // Lower edge, right to left
-                    ctx.lineTo(w, mid + pts[n - 1].y);
-                    for (let i = n - 1; i > 0; i--) {
-                        const cx = (pts[i].x + pts[i - 1].x) / 2;
-                        const cy = mid + (pts[i].y + pts[i - 1].y) / 2;
-                        ctx.quadraticCurveTo(pts[i].x, mid + pts[i].y, cx, cy);
-                    }
-                    ctx.lineTo(0, mid + pts[0].y);
-
-                    ctx.closePath();
-                    ctx.fill();
-                }
+                mirrored: true
+                count: page.levels.length > 0 ? page.levels.length : 48
+                barWidth: Math.max(4, (width - (count - 1) * 4) / count)
+                color: Qt.alpha(Theme.colors.primary, 0.85)
+                levels: page.levels
+                seed: (page.player?.trackTitle ?? "") + (page.player?.trackArtist ?? "")
             }
         }
     }

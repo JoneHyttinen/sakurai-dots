@@ -13,8 +13,8 @@ MouseArea {
 
     Rectangle {
         anchors.fill: parent
-        radius: 8
-        color: Theme.colors.surfaceContainerHigh
+        radius: 9
+        color: Theme.colors.surfaceContainer
         opacity: row.selected || row.containsMouse ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 120 } }
     }

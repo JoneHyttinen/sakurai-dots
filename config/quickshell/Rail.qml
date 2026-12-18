@@ -40,28 +40,6 @@ PanelWindow {
         Quickshell.execDetached(["hyprctl", "dispatch", cmd]);
     }
 
-    // A square turned 45°: filled or outlined
-    component Diamond: Item {
-        property real size: 8
-        property bool filled: true
-        property color color: Theme.colors.text
-        width: Math.ceil(size * 1.42)
-        height: width
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: parent.size
-            height: parent.size
-            rotation: 45
-            antialiasing: true
-            color: parent.filled ? parent.color : "transparent"
-            border.width: parent.filled ? 0 : 1.2
-            border.color: parent.color
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-        }
-    }
-
     // A clickable rail slot with the "active" tile behind it
     component Slot: MouseArea {
         id: slot
@@ -151,17 +129,20 @@ PanelWindow {
                     dim: active && Hyprland.focusedWorkspace?.id !== modelData.id
                     onClicked: modelData.activate()
 
-                    Diamond {
+                    WorkspaceMark {
                         visible: ws.style !== "numbers" && ws.style !== "kanji"
                         anchors.centerIn: parent
+                        // the old "dots" setting is still dots
+                        kind: ["diamonds", "dots", "squares", "rings"].includes(ws.style) ? ws.style : "diamonds"
                         size: ws.active ? 10 : 7
+                        active: ws.active
                         filled: ws.occupied || ws.active
                         color: ws.active ? Theme.colors.primary : ws.occupied ? Theme.colors.text : Theme.colors.outline
                     }
                     Text {
                         visible: ws.style === "numbers" || ws.style === "kanji"
                         anchors.centerIn: parent
-                        text: ws.style === "kanji" && ws.modelData.id <= 10 ? rail.kanji[ws.modelData.id] : ws.modelData.id
+                        text: ws.style === "kanji" && (ws.modelData?.id ?? 0) <= 10 ? (rail.kanji[ws.modelData?.id] ?? "") : String(ws.modelData?.id ?? "")
                         color: ws.active ? Theme.colors.primary : ws.occupied ? Theme.colors.text : Theme.colors.outline
                         font.family: ws.style === "kanji" ? Theme.sealFont : Theme.monoFont
                         font.pixelSize: Theme.fontSize.small
@@ -213,39 +194,10 @@ PanelWindow {
             cursorShape: Qt.PointingHandCursor
             onClicked: Panels.dashboardToggle(rail.screen?.name ?? "")
 
-            // Two characters stack in one column; up to four go in two
-            // columns, read right to left like a real seal
-            readonly property var chars: Array.from(Config.appearance.sealText).slice(0, 4)
-            readonly property int perColumn: chars.length <= 2 ? chars.length : Math.ceil(chars.length / 2)
-
-            Rectangle {
+            Seal {
                 anchors.fill: parent
-                rotation: -4
-                antialiasing: true
-                radius: 6
-                color: Qt.alpha(Theme.colors.primary, seal.containsMouse ? 0.16 : 0.06)
-                border.width: 1.2
-                border.color: Theme.colors.primary
-
-                Row {
-                    anchors.centerIn: parent
-                    layoutDirection: Qt.RightToLeft
-                    spacing: 0
-
-                    Repeater {
-                        model: Math.ceil(seal.chars.length / Math.max(1, seal.perColumn))
-                        delegate: Text {
-                            required property int index
-                            text: seal.chars.slice(index * seal.perColumn, (index + 1) * seal.perColumn).join("\n")
-                            color: Theme.colors.primary
-                            font.family: Theme.sealFont
-                            font.weight: Font.Bold
-                            font.pixelSize: seal.chars.length <= 1 ? 15 : seal.chars.length <= 2 ? 10 : 9
-                            lineHeight: 0.92
-                            horizontalAlignment: Text.AlignHCenter
-                        }
-                    }
-                }
+                size: 28
+                hovered: seal.containsMouse
             }
         }
     }
