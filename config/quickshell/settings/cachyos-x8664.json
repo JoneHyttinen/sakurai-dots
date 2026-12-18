@@ -52,7 +52,7 @@
         "blurSize": 8,
         "borderSize": 2,
         "gapsIn": 4,
-        "gapsOut": 6,
+        "gapsOut": 12,
         "glowStrength": 0.4,
         "inactiveOpacity": 0.82,
         "matchFrame": true,

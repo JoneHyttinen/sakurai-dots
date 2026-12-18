@@ -20,22 +20,58 @@ hl.bind(mainMod .. " + Down", hl.dsp.focus({ direction = "down" }), { descriptio
 hl.bind("ALT + Tab", hl.dsp.window.cycle_next(), { description = "Cycle Windows" })
 
 -- App switcher (Quickshell): hold SUPER, tap Tab / SHIFT + Tab, let go to switch
-hl.bind(mainMod .. " + Tab", hl.dsp.exec_cmd("qs ipc call switcher next"), { repeating = true, description = "Window Switcher" })
-hl.bind(mainMod .. " + SHIFT + Tab", hl.dsp.exec_cmd("qs ipc call switcher prev"), { repeating = true, description = "Window Switcher (Back)" })
+hl.bind(
+	mainMod .. " + Tab",
+	hl.dsp.exec_cmd("qs ipc call switcher next"),
+	{ repeating = true, description = "Window Switcher" }
+)
+hl.bind(
+	mainMod .. " + SHIFT + Tab",
+	hl.dsp.exec_cmd("qs ipc call switcher prev"),
+	{ repeating = true, description = "Window Switcher (Back)" }
+)
 -- Backup for picking the window on SUPER release (the switcher also watches for it)
-hl.bind(mainMod .. " + Super_L", hl.dsp.exec_cmd("qs ipc call switcher commit"), { release = true, non_consuming = true, description = "Window Switcher (Select)" })
+hl.bind(
+	mainMod .. " + Super_L",
+	hl.dsp.exec_cmd("qs ipc call switcher commit"),
+	{ release = true, non_consuming = true, description = "Window Switcher (Select)" }
+)
 
 -- Move active window around workspaces & monitors
 hl.bind(mainMod .. " + SHIFT + Up", hl.dsp.window.move({ direction = "u" }), { description = "Move Window Up" })
 hl.bind(mainMod .. " + SHIFT + Right", hl.dsp.window.move({ direction = "r" }), { description = "Move Window Right" })
 hl.bind(mainMod .. " + SHIFT + Left", hl.dsp.window.move({ direction = "l" }), { description = "Move Window Left" })
 hl.bind(mainMod .. " + SHIFT + Down", hl.dsp.window.move({ direction = "d" }), { description = "Move Window Down" })
-hl.bind(mainMod .. " + SHIFT + mouse_up", hl.dsp.window.move({ monitor = "-1" }), { description = "Move Window to Previous Monitor" })
-hl.bind(mainMod .. " + SHIFT + mouse_down", hl.dsp.window.move({ monitor = "+1" }), { description = "Move Window to Next Monitor" })
-hl.bind(mainMod .. " + CONTROL + SHIFT + Right", hl.dsp.window.move({ workspace = "m+1" }), { description = "Move Window to Next Workspace" })
-hl.bind(mainMod .. " + CONTROL + SHIFT + Left", hl.dsp.window.move({ workspace = "m-1" }), { description = "Move Window to Previous Workspace" })
-hl.bind(mainMod .. " + CONTROL + SHIFT + mouse_up", hl.dsp.window.move({ workspace = "m-1" }), { description = "Move Window to Previous Workspace (Scroll)" })
-hl.bind(mainMod .. " + CONTROL + SHIFT + mouse_down", hl.dsp.window.move({ workspace = "m+1" }), { description = "Move Window to Next Workspace (Scroll)" })
+hl.bind(
+	mainMod .. " + SHIFT + mouse_up",
+	hl.dsp.window.move({ monitor = "-1" }),
+	{ description = "Move Window to Previous Monitor" }
+)
+hl.bind(
+	mainMod .. " + SHIFT + mouse_down",
+	hl.dsp.window.move({ monitor = "+1" }),
+	{ description = "Move Window to Next Monitor" }
+)
+hl.bind(
+	mainMod .. " + CONTROL + SHIFT + Right",
+	hl.dsp.window.move({ workspace = "m+1" }),
+	{ description = "Move Window to Next Workspace" }
+)
+hl.bind(
+	mainMod .. " + CONTROL + SHIFT + Left",
+	hl.dsp.window.move({ workspace = "m-1" }),
+	{ description = "Move Window to Previous Workspace" }
+)
+hl.bind(
+	mainMod .. " + CONTROL + SHIFT + mouse_up",
+	hl.dsp.window.move({ workspace = "m-1" }),
+	{ description = "Move Window to Previous Workspace (Scroll)" }
+)
+hl.bind(
+	mainMod .. " + CONTROL + SHIFT + mouse_down",
+	hl.dsp.window.move({ workspace = "m+1" }),
+	{ description = "Move Window to Next Workspace (Scroll)" }
+)
 
 -- Switch workspaces and move windows with numbers
 
@@ -246,8 +282,16 @@ hl.bind(
 )
 
 -- Scroll through existing workspaces & monitors
-hl.bind(mainMod .. " + mouse_down", hl.dsp.focus({ workspace = "m-1" }), { description = "Previous Workspace on Monitor (Scroll)" })
-hl.bind(mainMod .. " + mouse_up", hl.dsp.focus({ workspace = "m+1" }), { description = "Next Workspace on Monitor (Scroll)" })
+hl.bind(
+	mainMod .. " + mouse_down",
+	hl.dsp.focus({ workspace = "m-1" }),
+	{ description = "Previous Workspace on Monitor (Scroll)" }
+)
+hl.bind(
+	mainMod .. " + mouse_up",
+	hl.dsp.focus({ workspace = "m+1" }),
+	{ description = "Next Workspace on Monitor (Scroll)" }
+)
 -- hl.bind(mainMod .. " + CONTROL + mouse_up", hl.dsp.focus({ workspace = "m-1" }))
 -- hl.bind(mainMod .. " + CONTROL + mouse_down", hl.dsp.focus({ workspace = "m+1" }))
 
