@@ -1,10 +1,10 @@
 {
     "appearance": {
         "font": "JetBrains Mono",
-        "fontScale": 1.1,
-        "frameRadius": 15,
+        "fontScale": 1.05,
+        "frameRadius": 18,
         "frameSide": 8,
-        "frameTop": 45,
+        "frameTop": 40,
         "panelBlur": true,
         "panelOpacity": 0.8,
         "radius": 12
@@ -46,10 +46,10 @@
         "blurSize": 8,
         "borderSize": 2,
         "gapsIn": 4,
-        "gapsOut": 10,
+        "gapsOut": 6,
         "glowStrength": 0.5,
         "inactiveOpacity": 0.82,
-        "matchFrame": false,
+        "matchFrame": true,
         "rounding": 15,
         "shadow": true,
         "shadowRange": 12,

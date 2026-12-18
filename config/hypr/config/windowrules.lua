@@ -4,7 +4,7 @@
 -- (FL Studio is excluded: centering breaks its popups and tool windows)
 local flStudio = "^(fl64\\.exe)$"
 hl.window_rule({
-	match = { float = true, class = "negative:" .. flStudio },
+	match = { float = true, class = "negative:" .. flStudio, title = "negative:^$" },
 	center = true,
 	persistent_size = true,
 })
@@ -123,7 +123,7 @@ hl.window_rule({
 
 hl.window_rule({
 	match = {
-		class = "^(firefox|zen|firefox-developer-edition|org.wireshark.Wireshark|code|teams-for-linux|chromium|com.obsproject.Studio|VirtualBox Machine|urh)$",
+		class = "^(firefox|zen|firefox-developer-edition|org.wireshark.Wireshark|code|teams-for-linux|chromium|com.obsproject.Studio|VirtualBox Machine|urh|Godot)$",
 	},
 	opacity = "1.0 override",
 })
