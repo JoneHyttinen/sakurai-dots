@@ -131,6 +131,8 @@ Phases:
    in two columns). Then bar popups (tray, volume, network, notifications), toasts, OSD and the
    Settings window restyled to match. — **written, being tested**
 3. Dock: rounded tiles with line icons and mono labels below; running = filled tile; no memory ring.
+   Roles (icon + label) come from desktop categories (`roles`/`roleOverrides` in `Dock.qml`);
+   settings: Icons line/app, Labels role/name/none. — **written, being tested**
 4. Details: corner marks, softened accent glow on the focused window, popups matching the islands.
 
 Backlog: Discord/Spotify extra dock menu entries (user may provide a reference), responsive settings

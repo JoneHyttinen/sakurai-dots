@@ -67,8 +67,8 @@ Singleton {
             property JsonObject dock: JsonObject {
                 property string mode: "empty"  // "empty", "always" or "never"
                 property bool showRunning: true
-                property bool showMemory: true
-                property bool themedTiles: true
+                property string iconStyle: "line"  // "line" (one style, themed) or "app" (the app's own icon)
+                property string labels: "role"     // "role" (WEB, TERM…), "name" or "none"
             }
 
             property JsonObject bar: JsonObject {

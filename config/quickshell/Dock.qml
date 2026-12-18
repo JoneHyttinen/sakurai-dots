@@ -1,5 +1,4 @@
 import QtQuick
-import Qt5Compat.GraphicalEffects
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
@@ -20,18 +19,39 @@ PanelWindow {
     // Pinned apps, saved to disk (see DockPins.qml)
     readonly property var pinned: DockPins.ids
 
-    // Themed tile icons: a Material Symbol name, or "svg" for icons/<id>.svg.
-    // Apps not listed here keep their normal icon.
-    readonly property var tileIcons: ({
-            "firefox": "svg",
-            "Alacritty": "terminal",
-            "org.kde.dolphin": "folder",
-            "steam": "svg",
-            "spotify": "svg",
-            "discord": "svg",
-            "vesktop": "svg",
-            "code": "svg"
+    // What an app is, from its desktop categories: a line icon and a short
+    // label ("WEB", "TERM"). Games and unknown apps use their own name.
+    readonly property var roles: [
+        { cats: ["WebBrowser"], icon: "language", label: "WEB" },
+        { cats: ["TerminalEmulator"], icon: "terminal", label: "TERM" },
+        { cats: ["IDE", "TextEditor", "Development"], icon: "code", label: "CODE" },
+        { cats: ["FileManager"], icon: "folder", label: "FILES" },
+        { cats: ["InstantMessaging", "Chat", "IRCClient"], icon: "chat_bubble", label: "CHAT" },
+        { cats: ["Email"], icon: "mail", label: "MAIL" },
+        { cats: ["Music", "Audio", "Player"], icon: "music_note", label: "MUSIC" },
+        { cats: ["Video", "TV"], icon: "movie", label: "VIDEO" },
+        { cats: ["Game"], icon: "sports_esports", label: "" },
+        { cats: ["Graphics", "Photography"], icon: "brush", label: "ART" },
+        { cats: ["Office", "WordProcessor", "Spreadsheet"], icon: "description", label: "DOCS" },
+        { cats: ["Calculator"], icon: "calculate", label: "CALC" },
+        { cats: ["Settings", "System", "Monitor"], icon: "tune", label: "SYS" },
+    ]
+    // Apps whose desktop files don't say what they are (Vesktop only lists "Network")
+    readonly property var roleOverrides: ({
+            "vesktop": "Chat",
+            "discord": "Chat",
+            "webcord": "Chat",
+            "equibop": "Chat"
         })
+    function roleOf(entry) {
+        const id = String(entry?.id ?? "").toLowerCase();
+        const cats = roleOverrides[id] ? [roleOverrides[id]] : Array.from(entry?.categories ?? []);
+        return roles.find(r => r.cats.some(c => cats.includes(c))) ?? null;
+    }
+    // "Visual Studio Code" → "VISUAL"; the first word, kept short
+    function shortName(name) {
+        return String(name ?? "").split(/[\s\-_.]+/)[0].toUpperCase().slice(0, 7);
+    }
 
     // Set from shell.qml; the dock's "all apps" button opens it
     property var launcher: null
@@ -45,7 +65,7 @@ PanelWindow {
     color: "transparent"
     exclusionMode: ExclusionMode.Normal
     // In "always" mode, keep windows from going under the dock
-    exclusiveZone: Config.dock.mode === "always" ? dock.height : 0
+    exclusiveZone: Config.dock.mode === "always" ? dock.height + 6 : 0
     WlrLayershell.namespace: "qs-dock"
     mask: Region {
         item: dock
@@ -112,7 +132,9 @@ PanelWindow {
 
     // ── Drag to reorder ──────────────────────────────────────
 
-    readonly property int slotWidth: 56  // icon width + row spacing
+    readonly property int itemWidth: Config.dock.labels === "none" ? 46 : 58
+    readonly property int itemHeight: Config.dock.labels === "none" ? 46 : 52
+    readonly property int slotWidth: itemWidth + 6  // tile width + row spacing
     property string dragGroup: ""        // "pinned" or "running" while dragging
     property int dragFrom: -1
     property int dragTo: -1
@@ -237,7 +259,10 @@ PanelWindow {
         property string fallbackIcon: ""   // app id, for apps without a desktop entry
         property int cycle: 0
         readonly property string label: entry?.name ?? fallbackIcon
-        readonly property string tileIcon: Config.dock.themedTiles ? (root.tileIcons[entry?.id ?? ""] ?? "") : ""
+        readonly property var role: root.roleOf(entry)
+        // Line icon to draw, or "" to use the app's own icon
+        readonly property string lineIcon: Config.dock.iconStyle === "line" && role ? role.icon : ""
+        readonly property string shortLabel: Config.dock.labels === "none" ? "" : Config.dock.labels === "role" && role && role.label !== "" ? role.label : root.shortName(label)
         readonly property bool running: windows.length > 0
 
         // Reordering
@@ -276,8 +301,8 @@ PanelWindow {
             }
         }
 
-        width: 48
-        height: 48
+        width: root.itemWidth
+        height: root.itemHeight
         z: dragging || dropping ? 10 : 0
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
@@ -383,115 +408,87 @@ PanelWindow {
             cycle++;
         }
 
-        // Hover background
-        Rectangle {
-            anchors.fill: parent
-            radius: 14
-            color: Theme.colors.surfaceContainerHigh
-            opacity: item.containsMouse && !item.dragging && !item.dropping ? 1 : 0
-            Behavior on opacity {
-                NumberAnimation {
-                    duration: 150
-                }
-            }
-        }
-
-        // Themed tile
+        // The tile: filled in the accent while the app runs, outlined on hover
         Rectangle {
             id: tile
-            visible: item.tileIcon !== ""
-            anchors.centerIn: parent
-            width: 42
-            height: 42
-            radius: 12
-            color: item.running ? Theme.colors.primary : Theme.colors.surfaceContainerHigh
-            scale: item.dragging || item.dropping ? 1.12 : item.pressed ? 0.9 : (item.containsMouse ? 1.08 : 1)
-            Behavior on color {
-                ColorAnimation {
-                    duration: 200
+            anchors.fill: parent
+            radius: 11
+            color: item.running ? Theme.colors.primary : item.containsMouse || item.dragging || item.dropping ? Theme.colors.surfaceContainer : "transparent"
+            border.width: item.running ? 0 : 1
+            border.color: item.containsMouse || item.dragging || item.dropping ? Theme.colors.outline : "transparent"
+            scale: item.dragging || item.dropping ? 1.08 : item.pressed ? 0.94 : 1
+            Behavior on color { ColorAnimation { duration: 180 } }
+            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+            readonly property color ink: item.running ? Theme.colors.primaryText : item.containsMouse ? Theme.colors.text : Theme.colors.subtext
+
+            Item {
+                id: glyph
+                anchors {
+                    horizontalCenter: parent.horizontalCenter
+                    verticalCenter: parent.verticalCenter
+                    verticalCenterOffset: item.shortLabel !== "" ? -7 : 0
+                }
+                width: 22
+                height: 22
+
+                Icon {
+                    visible: item.lineIcon !== ""
+                    anchors.centerIn: parent
+                    name: item.lineIcon
+                    font.pixelSize: 21
+                    color: tile.ink
+                }
+                IconImage {
+                    visible: item.lineIcon === ""
+                    anchors.centerIn: parent
+                    implicitSize: 22
+                    source: Quickshell.iconPath(item.entry?.icon || item.fallbackIcon, "application-x-executable")
                 }
             }
-            Behavior on scale {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
+
+            Text {
+                visible: item.shortLabel !== ""
+                anchors {
+                    horizontalCenter: parent.horizontalCenter
+                    top: glyph.bottom
+                    topMargin: 3
                 }
-            }
-
-            readonly property color glyphColor: item.running ? Theme.colors.primaryText : Theme.colors.text
-
-            // Material Symbol glyph
-            Icon {
-                visible: item.tileIcon !== "svg"
-                anchors.centerIn: parent
-                name: item.tileIcon
-                font.pixelSize: 38
-                color: tile.glyphColor
-            }
-
-            // SVG glyph, recolored to the theme; keeps the file's own anti-aliasing
-            Image {
-                visible: item.tileIcon === "svg"
-                anchors.centerIn: parent
-                width: 32
-                height: 32
-                sourceSize: Qt.size(128, 128)
-                source: item.tileIcon === "svg" ? Qt.resolvedUrl("icons/" + item.entry.id + ".svg") : ""
-                smooth: true
-                mipmap: true
-
-                layer.enabled: true
-                layer.effect: ColorOverlay {
-                    color: tile.glyphColor
-                }
+                text: item.shortLabel
+                color: tile.ink
+                font.family: Theme.monoFont
+                font.pixelSize: Math.round(9 * Theme.fontScale)
+                font.weight: item.running ? Font.Bold : Font.Medium
+                font.letterSpacing: 1.5
             }
         }
 
-        // Apps without a tile icon keep their normal icon
-        IconImage {
-            visible: item.tileIcon === ""
-            anchors.centerIn: parent
-            implicitSize: 36
-            source: Quickshell.iconPath(item.entry?.icon || item.fallbackIcon)
-            scale: item.dragging || item.dropping ? 1.12 : item.pressed ? 0.9 : (item.containsMouse ? 1.08 : 1)
-            Behavior on scale {
-                NumberAnimation {
-                    duration: 150
-                    easing.type: Easing.OutCubic
-                }
-            }
-        }
-
-        // Running indicator: one dot per window, up to three
-        Row {
+        // More than one window: a small count in the corner
+        Text {
+            visible: item.windows.length > 1
             anchors {
-                horizontalCenter: parent.horizontalCenter
-                bottom: parent.bottom
-                bottomMargin: -4
+                right: parent.right
+                top: parent.top
+                margins: 4
             }
-            spacing: 3
-
-            Repeater {
-                model: Math.min(item.windows.length, 3)
-                delegate: Rectangle {
-                    width: 4
-                    height: 4
-                    radius: 2
-                    color: Theme.colors.primary
-                }
-            }
+            text: item.windows.length
+            color: item.running ? Theme.colors.primaryText : Theme.colors.subtext
+            font.family: Theme.monoFont
+            font.pixelSize: Math.round(8 * Theme.fontScale)
+            font.weight: Font.Bold
+            opacity: 0.7
         }
 
         // Tooltip with the app's name (not while dragging, previews or the menu are showing)
         Rectangle {
-            visible: item.containsMouse && !item.dragging && !item.dropping && item.label !== "" && root.previewFor !== item && root.menuFor !== item
+            visible: item.containsMouse && !item.dragging && !item.dropping && item.label !== "" && item.label.toUpperCase() !== item.shortLabel && root.previewFor !== item && root.menuFor !== item
             anchors {
                 bottom: parent.top
                 bottomMargin: 14
                 horizontalCenter: parent.horizontalCenter
             }
-            width: tip.implicitWidth + 16
-            height: 24
+            width: tip.implicitWidth + 20
+            height: 26
             radius: 8
             color: Theme.colors.surface
             border.width: 1
@@ -500,24 +497,29 @@ PanelWindow {
             Text {
                 id: tip
                 anchors.centerIn: parent
-                text: item.label
+                text: item.label.toUpperCase()
                 color: Theme.colors.text
-                font.family: Theme.font
-                font.pixelSize: Theme.fontSize.small
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.tiny
+                font.letterSpacing: 1.5
             }
         }
     }
 
     // ── The dock ─────────────────────────────────────────────
 
-    Item {
+    Rectangle {
         id: dock
         anchors.horizontalCenter: parent.horizontalCenter
-        width: row.implicitWidth + 20 + Theme.frame.radius * 2
-        height: 64
+        width: row.implicitWidth + 16
+        height: root.itemHeight + 16
+        radius: Theme.radius + 6
+        color: Qt.alpha(Theme.colors.surface, Math.max(0.92, Config.appearance.panelOpacity))
+        border.width: 1
+        border.color: Theme.colors.outlineVariant
 
-        // Flush against the frame when shown; slides down into it when hidden
-        y: root.shown ? parent.height - height : parent.height
+        // Floats just above the frame when shown; slides down out of view when hidden
+        y: root.shown ? parent.height - height - 6 : parent.height + 8
         Behavior on y {
             NumberAnimation {
                 duration: 320
@@ -525,50 +527,54 @@ PanelWindow {
             }
         }
 
-        FramePanel {
-            anchors.fill: parent
-            edge: "bottom"
-        }
-
         Row {
             id: row
             anchors.centerIn: parent
-            spacing: 8
+            spacing: 6
 
             // All apps (launcher)
             MouseArea {
                 id: launcherButton
                 visible: root.launcher !== null
                 anchors.verticalCenter: parent.verticalCenter
-                width: 48
-                height: 48
+                width: root.itemWidth
+                height: root.itemHeight
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: root.launcher.toggle(root.screen)
 
                 Rectangle {
                     anchors.fill: parent
-                    radius: 14
-                    color: Theme.colors.surfaceContainerHigh
-                    opacity: launcherButton.containsMouse ? 1 : 0
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 150
-                        }
-                    }
+                    radius: 11
+                    color: launcherButton.containsMouse ? Theme.colors.surfaceContainer : "transparent"
+                    border.width: 1
+                    border.color: launcherButton.containsMouse ? Theme.colors.outline : "transparent"
+                    scale: launcherButton.pressed ? 0.94 : 1
+                    Behavior on scale { NumberAnimation { duration: 150 } }
                 }
                 Icon {
-                    anchors.centerIn: parent
-                    name: "apps"
-                    font.pixelSize: 28
-                    color: Theme.colors.primary
-                    scale: launcherButton.pressed ? 0.9 : (launcherButton.containsMouse ? 1.08 : 1)
-                    Behavior on scale {
-                        NumberAnimation {
-                            duration: 150
-                            easing.type: Easing.OutCubic
-                        }
+                    id: appsIcon
+                    anchors {
+                        horizontalCenter: parent.horizontalCenter
+                        verticalCenter: parent.verticalCenter
+                        verticalCenterOffset: Config.dock.labels !== "none" ? -7 : 0
                     }
+                    name: "grid_view"
+                    font.pixelSize: 21
+                    color: launcherButton.containsMouse ? Theme.colors.text : Theme.colors.subtext
+                }
+                Text {
+                    visible: Config.dock.labels !== "none"
+                    anchors {
+                        horizontalCenter: parent.horizontalCenter
+                        top: appsIcon.bottom
+                        topMargin: 2
+                    }
+                    text: "APPS"
+                    color: appsIcon.color
+                    font.family: Theme.monoFont
+                    font.pixelSize: Math.round(9 * Theme.fontScale)
+                    font.letterSpacing: 1.5
                 }
             }
 
@@ -576,7 +582,7 @@ PanelWindow {
                 visible: root.launcher !== null
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
-                height: 32
+                height: root.itemHeight - 16
                 color: Theme.colors.outlineVariant
             }
 
@@ -600,7 +606,7 @@ PanelWindow {
                 visible: Config.dock.showRunning && root.running.length > 0
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1
-                height: 32
+                height: root.itemHeight - 16
                 color: Theme.colors.outlineVariant
             }
 
@@ -616,115 +622,6 @@ PanelWindow {
                     group: "running"
                     slot: index
                     groupCount: root.running.length
-                }
-            }
-
-            // ── Memory ──
-            Rectangle {
-                anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 32
-                color: Theme.colors.outlineVariant
-            }
-
-            MouseArea {
-                id: mem
-                anchors.verticalCenter: parent.verticalCenter
-                width: 48
-                height: 48
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    Panels.dockForced = false;
-                    Apps.runInTerminal(["btop"]);
-                }
-
-                readonly property real value: SystemStats.memPercent
-                readonly property string ringColor: value > 0.85 ? Theme.colors.error : Theme.colors.primary
-                readonly property string trackColor: Theme.colors.surfaceContainerHigh
-
-                // Redraw the ring when the value or theme colors change
-                onValueChanged: ring.requestPaint()
-                onRingColorChanged: ring.requestPaint()
-                onTrackColorChanged: ring.requestPaint()
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 14
-                    color: Theme.colors.surfaceContainerHigh
-                    opacity: mem.containsMouse ? 1 : 0
-                    Behavior on opacity {
-                        NumberAnimation {
-                            duration: 150
-                        }
-                    }
-                }
-
-                Canvas {
-                    id: ring
-                    anchors.centerIn: parent
-                    width: 38
-                    height: 38
-                    antialiasing: true
-                    onAvailableChanged: if (available)
-                        requestPaint()
-
-                    onPaint: {
-                        const ctx = getContext("2d");
-                        const c = width / 2;
-                        const r = c - 3;
-                        const start = -Math.PI / 2;  // 12 o'clock
-
-                        ctx.reset();
-                        ctx.lineWidth = 4;
-                        ctx.lineCap = "round";
-
-                        // Track
-                        ctx.strokeStyle = mem.trackColor;
-                        ctx.beginPath();
-                        ctx.arc(c, c, r, 0, 2 * Math.PI);
-                        ctx.stroke();
-
-                        // Usage
-                        ctx.strokeStyle = mem.ringColor;
-                        ctx.beginPath();
-                        ctx.arc(c, c, r, start, start + 2 * Math.PI * mem.value);
-                        ctx.stroke();
-                    }
-                }
-
-                Text {
-                    anchors.centerIn: ring
-                    text: Math.round(mem.value * 100) + "%"
-                    color: Theme.colors.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.tiny
-                    font.weight: Font.Medium
-                }
-
-                // Tooltip with the exact numbers
-                Rectangle {
-                    visible: mem.containsMouse
-                    anchors {
-                        bottom: parent.top
-                        bottomMargin: 14
-                        horizontalCenter: parent.horizontalCenter
-                    }
-                    width: memTip.implicitWidth + 16
-                    height: 24
-                    radius: 8
-                    color: Theme.colors.surface
-                    border.width: 1
-                    border.color: Theme.colors.outlineVariant
-
-                    Text {
-                        id: memTip
-                        anchors.centerIn: parent
-                        text: "Memory  ·  " + SystemStats.gib(SystemStats.memUsed) + " / " + SystemStats.gib(SystemStats.memTotal) + " GB"
-                        color: Theme.colors.text
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
-                    }
                 }
             }
         }
@@ -862,12 +759,12 @@ PanelWindow {
                     leftPadding: 10
                     topPadding: 4
                     bottomPadding: 4
-                    text: menu.target?.label ?? ""
+                    text: (menu.target?.label ?? "").toUpperCase()
                     elide: Text.ElideRight
-                    color: Theme.colors.subtext
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.small
-                    font.weight: Font.Medium
+                    color: Theme.colors.outline
+                    font.family: Theme.monoFont
+                    font.pixelSize: Theme.fontSize.tiny
+                    font.letterSpacing: 2
                 }
 
                 Repeater {

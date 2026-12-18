@@ -92,22 +92,31 @@ Column {
         title: "Look"
 
         SettingRow {
-            label: "Themed tiles"
-            description: "Monochrome icons on tiles in your theme colors, for apps that have one"
+            label: "Icons"
+            description: "Line icons in your theme colors, or each app's own icon"
 
-            SettingSwitch {
-                checked: Config.dock.themedTiles
-                onToggled: v => Config.dock.themedTiles = v
+            SettingChoice {
+                options: [
+                    { value: "line", label: "Line" },
+                    { value: "app", label: "App" },
+                ]
+                current: Config.dock.iconStyle
+                onChosen: v => Config.dock.iconStyle = v
             }
         }
 
         SettingRow {
-            label: "Memory indicator"
-            description: "RAM usage ring at the end of the dock"
+            label: "Labels"
+            description: "Under each icon: what the app is (WEB, TERM), its name, or nothing"
 
-            SettingSwitch {
-                checked: Config.dock.showMemory
-                onToggled: v => Config.dock.showMemory = v
+            SettingChoice {
+                options: [
+                    { value: "role", label: "Role" },
+                    { value: "name", label: "Name" },
+                    { value: "none", label: "None" },
+                ]
+                current: Config.dock.labels
+                onChosen: v => Config.dock.labels = v
             }
         }
     }
