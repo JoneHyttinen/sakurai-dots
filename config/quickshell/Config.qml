@@ -38,10 +38,15 @@ Singleton {
             // Defaults, used until settings.json has a value
             property JsonObject appearance: JsonObject {
                 property string font: "Geist"
+                property string monoFont: "JetBrains Mono"
+                property string serifFont: "DejaVu Serif"
+                property string sealText: "桜井"  // the seal at the bottom of the rail
+                property bool showSeal: true
                 property real fontScale: 1.25
                 property int radius: 12
                 property int frameTop: 40
                 property int frameSide: 8
+                property int frameLeft: 52  // the rail lives here
                 property int frameRadius: 20
                 property real panelOpacity: 1.0 // frame and attached panels
                 property bool panelBlur: true   // blur behind them, when see-through
@@ -65,13 +70,14 @@ Singleton {
                 property string timeFormat: "24h"       // "24h" or "12h"
                 property bool showSeconds: false
                 property bool showDate: true
-                property string dateFormat: "ddd d MMM"
-                property string workspaceStyle: "numbers" // "numbers" or "dots"
+                property string dateFormat: "ddd dd.MM"
+                property string workspaceStyle: "diamonds" // "diamonds", "numbers" or "kanji"
                 property bool showGaming: true
                 property bool showScratchpad: true
                 property bool showTray: true
                 property bool showVolume: true
                 property bool showNetwork: true
+                property bool showMemory: true
                 property bool showNotifications: true
                 property bool showBattery: true
                 property bool showSettingsButton: true

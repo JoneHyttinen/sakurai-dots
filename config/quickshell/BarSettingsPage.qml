@@ -52,9 +52,9 @@ Column {
             label: "Date format"
 
             SettingChoice {
-                options: ["ddd d MMM", "dddd d MMMM", "d.M.yyyy", "yyyy-MM-dd"].map(f => ({
+                options: ["ddd dd.MM", "ddd d MMM", "d.M.yyyy", "yyyy-MM-dd"].map(f => ({
                             value: f,
-                            label: Qt.formatDate(page.now, f)
+                            label: Qt.formatDate(page.now, f).toUpperCase()
                         }))
                 current: Config.bar.dateFormat
                 onChosen: v => Config.bar.dateFormat = v
@@ -71,15 +71,20 @@ Column {
             SettingChoice {
                 options: [
                     {
+                        value: "diamonds",
+                        label: "◆ Diamonds"
+                    },
+                    {
                         value: "numbers",
                         label: "Numbers"
                     },
                     {
-                        value: "dots",
-                        label: "Dots"
+                        value: "kanji",
+                        label: "一 Kanji"
                     },
                 ]
-                current: Config.bar.workspaceStyle
+                // Old "dots" setting shows as diamonds
+                current: Config.bar.workspaceStyle === "dots" ? "diamonds" : Config.bar.workspaceStyle
                 onChosen: v => Config.bar.workspaceStyle = v
             }
         }
@@ -106,7 +111,7 @@ Column {
     }
 
     SettingsSection {
-        title: "Status icons"
+        title: "Status labels"
 
         Repeater {
             model: [
@@ -126,9 +131,14 @@ Column {
                     description: ""
                 },
                 {
+                    key: "showMemory",
+                    label: "Memory",
+                    description: "Memory use with a small meter"
+                },
+                {
                     key: "showNotifications",
                     label: "Notifications",
-                    description: "Bell with unread indicator"
+                    description: "Unread count; click for the history"
                 },
                 {
                     key: "showBattery",

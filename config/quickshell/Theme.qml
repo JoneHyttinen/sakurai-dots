@@ -9,6 +9,9 @@ Singleton {
 
     readonly property int radius: Config.appearance.radius
     readonly property string font: Config.appearance.font
+    readonly property string monoFont: Config.appearance.monoFont   // bar labels, status, numbers
+    readonly property string serifFont: Config.appearance.serifFont // big clock
+    readonly property string sealFont: "Noto Sans CJK JP"
     readonly property real fontScale: Config.appearance.fontScale
 
     readonly property QtObject fontSize: QtObject {
@@ -22,6 +25,7 @@ Singleton {
     readonly property QtObject frame: QtObject {
         readonly property int top: Config.appearance.frameTop
         readonly property int side: Config.appearance.frameSide
+        readonly property int left: Config.appearance.frameLeft  // holds the rail
         readonly property int radius: Config.appearance.frameRadius
     }
 
@@ -44,6 +48,7 @@ Singleton {
             property string secondary: "#bec6dc"
             property string outline: "#8e9099"
             property string outlineVariant: "#44474e"
+            property string error: "#ffb4ab"
         }
     }
 

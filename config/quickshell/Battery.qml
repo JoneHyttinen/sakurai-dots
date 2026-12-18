@@ -47,28 +47,28 @@ MouseArea {
         PowerProfiles.profile = profiles[(i + step + profiles.length) % profiles.length];
     }
 
-    function profileIcon(p) {
+    function profileTag(p) {
         switch (p) {
-        case PowerProfile.PowerSaver:  return "󰌪";   // leaf
-        case PowerProfile.Performance: return "󱐋";   // bolt
-        default:                       return "󰾅";   // balanced
+        case PowerProfile.PowerSaver:  return " ECO";
+        case PowerProfile.Performance: return " PERF";
+        default:                       return "";
         }
     }
 
-    visible: dev.isLaptopBattery
+    readonly property bool present: dev.isLaptopBattery
+    visible: present
     implicitWidth: label.implicitWidth
     implicitHeight: label.implicitHeight
     cursorShape: Qt.PointingHandCursor
     acceptedButtons: Qt.LeftButton | Qt.RightButton
     onClicked: mouse => cycle(mouse.button === Qt.RightButton ? -1 : 1)
 
-    Text {
+    // "BAT 82%", with "+" while charging and the power profile when it isn't balanced
+    StatusLabel {
         id: label
-        text: root.profileIcon(PowerProfiles.profile) + "  "
-            + (root.charging ? "󰂄 " : root.pct > 20 ? "󰁹 " : "󰂃 ")
-            + root.pct + "%"
-        color: root.pct <= 15 && !root.charging ? Theme.colors.error : Theme.colors.text
-        font.family: Theme.font
-        font.pixelSize: Theme.fontSize.body
+        anchors.verticalCenter: parent.verticalCenter
+        label: "BAT"
+        value: root.pct + "%" + (root.charging ? "+" : "") + root.profileTag(PowerProfiles.profile)
+        valueColor: root.pct <= 15 && !root.charging ? Theme.colors.error : Theme.colors.text
     }
 }

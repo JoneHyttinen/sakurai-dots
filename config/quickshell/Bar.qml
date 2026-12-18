@@ -4,6 +4,8 @@ import Quickshell.Hyprland
 import Quickshell.Services.SystemTray
 import Quickshell.Wayland
 
+// The top bar: three islands. Focused window | date ◆ time | status labels.
+// Workspaces live in the rail (Rail.qml).
 PanelWindow {
     id: bar
     required property var modelData
@@ -22,15 +24,36 @@ PanelWindow {
     implicitHeight: Theme.frame.top
     color: "transparent"  // the frame draws the bar's background
 
+    // The rail's top corner shows through: only the part right of it takes clicks
+    mask: Region {
+        item: islands
+    }
+
     // ── Clock ────────────────────────────────────────────
     SystemClock {
         id: clock
         precision: Config.bar.showSeconds ? SystemClock.Seconds : SystemClock.Minutes
     }
 
-    readonly property string clockText: {
-        const time = Qt.formatDateTime(clock.date, Config.bar.timeFormat === "12h" ? (Config.bar.showSeconds ? "h:mm:ss AP" : "h:mm AP") : (Config.bar.showSeconds ? "HH:mm:ss" : "HH:mm"));
-        return Config.bar.showDate ? Qt.formatDateTime(clock.date, Config.bar.dateFormat) + "   " + time : time;
+    readonly property string timeText: Qt.formatDateTime(clock.date, Config.bar.timeFormat === "12h" ? (Config.bar.showSeconds ? "h:mm:ss AP" : "h:mm AP") : (Config.bar.showSeconds ? "HH:mm:ss" : "HH:mm"))
+    readonly property string dateText: Qt.formatDateTime(clock.date, Config.bar.dateFormat).toUpperCase()
+
+    // ── Focused window ───────────────────────────────────
+    // On the focused monitor, the focused window; on the others, the window
+    // last focused on the workspace they show
+    readonly property bool monitorFocused: Hyprland.focusedMonitor === monitor
+    readonly property var shownWorkspace: monitor?.activeWorkspace ?? null
+    readonly property var activeWin: {
+        if (monitorFocused)
+            return Hyprland.activeToplevel;
+        const addr = (shownWorkspace?.lastIpcObject?.lastwindow ?? "").replace(/^0x/, "");
+        return shownWorkspace?.toplevels.values.find(t => t.address === addr) ?? null;
+    }
+    // Hyprland keeps the last window around after switching to an empty workspace
+    readonly property bool hasWindow: activeWin !== null && activeWin.workspace !== null && activeWin.workspace?.id === shownWorkspace?.id
+    readonly property string winClass: {
+        const c = activeWin?.wayland?.appId || activeWin?.lastIpcObject?.class || "";
+        return c.split(".").pop().toUpperCase();  // "org.kde.dolphin" → "DOLPHIN"
     }
 
     // "Keep awake" toggle in the dashboard
@@ -39,17 +62,19 @@ PanelWindow {
         enabled: Panels.keepAwake
     }
 
-    // Hyprland doesn't update monitor info when a special workspace is
-    // toggled, so ask for fresh data whenever that happens
+    // Workspace info (lastwindow) is only fetched on request
     Connections {
         target: Hyprland
         function onRawEvent(event) {
-            if (event.name === "activespecial")
-                Hyprland.refreshMonitors();
+            if (event.name === "activewindowv2" || event.name === "closewindow" || event.name === "workspacev2")
+                workspaceRefresh.restart();
         }
     }
-
-    readonly property bool scratchpadOpen: monitor?.lastIpcObject?.specialWorkspace?.name === "special:special"
+    Timer {
+        id: workspaceRefresh
+        interval: 100
+        onTriggered: Hyprland.refreshWorkspaces()
+    }
 
     // The dashboard keybind opens the dashboard on the focused monitor's bar
     Connections {
@@ -61,242 +86,211 @@ PanelWindow {
     }
 
     Item {
-        anchors.fill: parent
+        id: islands
         anchors {
-            leftMargin: Theme.frame.side + 4
-            rightMargin: Theme.frame.side + 4
+            fill: parent
+            leftMargin: Theme.frame.left
+            rightMargin: Theme.frame.side
         }
 
-        // ── Workspaces ───────────────────────────────────
-        BarChip {
+        // ── Focused window ───────────────────────────────
+        BarIsland {
+            id: windowIsland
             anchors {
                 left: parent.left
                 verticalCenter: parent.verticalCenter
             }
-            padding: 6
-            spacing: 4
-
-            // Games workspace (SUPER + ESC)
-            MouseArea {
-                id: games
-                readonly property var wsObj: Hyprland.workspaces.values.find(w => w.name === "gaming") ?? null
-                readonly property bool active: wsObj !== null && bar.monitor?.activeWorkspace?.id === wsObj.id
-                readonly property bool focused: wsObj !== null && Hyprland.focusedWorkspace?.id === wsObj.id
-                readonly property bool occupied: (wsObj?.toplevels.values.length ?? 0) > 0
-
-                visible: Config.bar.showGaming
-                anchors.verticalCenter: parent.verticalCenter
-                width: active ? 36 : 26
-                height: 22
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", 'hl.dsp.focus({ workspace = "name:gaming" })'])
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: 220
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: games.active ? Theme.colors.primary : games.containsMouse ? Theme.colors.surfaceContainer : "transparent"
-                    opacity: games.active && !games.focused ? 0.6 : 1
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 180
-                        }
-                    }
-                }
-
-                Icon {
-                    anchors.centerIn: parent
-                    name: "sports_esports"
-                    font.pixelSize: 16
-                    color: games.active ? Theme.colors.primaryText : games.occupied ? Theme.colors.text : Theme.colors.outline
-                }
-            }
+            spacing: 10
 
             Rectangle {
-                visible: Config.bar.showGaming
                 anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 14
-                color: Theme.colors.outlineVariant
+                width: 6
+                height: 6
+                radius: 3
+                color: bar.hasWindow ? Theme.colors.primary : Theme.colors.outline
             }
-
-            // Numbered workspaces (or dots) on this monitor
-            Repeater {
-                model: Hyprland.workspaces
-                delegate: MouseArea {
-                    id: ws
-                    required property HyprlandWorkspace modelData
-                    // Shown on this bar's monitor
-                    readonly property bool active: bar.monitor?.activeWorkspace?.id === modelData.id
-                    // The one with keyboard focus, across all monitors
-                    readonly property bool focused: Hyprland.focusedWorkspace?.id === modelData.id
-                    readonly property bool occupied: modelData.toplevels.values.length > 0
-                    readonly property bool dots: Config.bar.workspaceStyle === "dots"
-
-                    // Only this monitor's regular (non-special) workspaces
-                    visible: modelData.id > 0 && modelData.monitor?.name === bar.screen?.name
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: dots ? (active ? 26 : 10) : (active ? 36 : 22)
-                    height: dots ? 10 : 22
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: modelData.activate()
-
-                    Behavior on width {
-                        NumberAnimation {
-                            duration: 220
-                            easing.type: Easing.OutCubic
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: height / 2
-                        color: ws.active ? Theme.colors.primary : ws.dots ? (ws.occupied ? Theme.colors.outline : Theme.colors.outlineVariant) : ws.containsMouse ? Theme.colors.surfaceContainer : "transparent"
-                        opacity: ws.active && !ws.focused ? 0.6 : 1
-                        Behavior on color {
-                            ColorAnimation {
-                                duration: 180
-                            }
-                        }
-                    }
-
-                    Text {
-                        visible: !ws.dots
-                        anchors.centerIn: parent
-                        text: ws.modelData.id
-                        color: ws.active ? Theme.colors.primaryText : ws.occupied ? Theme.colors.text : Theme.colors.outline
-                        font.family: Theme.font
-                        font.pixelSize: Theme.fontSize.small
-                        font.weight: ws.active ? Font.Bold : Font.Medium
-                    }
-                }
-            }
-
-            Rectangle {
-                visible: Config.bar.showScratchpad
+            Text {
+                id: classLabel
                 anchors.verticalCenter: parent.verticalCenter
-                width: 1
-                height: 14
-                color: Theme.colors.outlineVariant
+                text: bar.hasWindow ? bar.winClass : "DESKTOP"
+                color: Theme.colors.outline
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.small
+                font.letterSpacing: 1.5
             }
-
-            // Scratchpad (SUPER + S)
-            MouseArea {
-                id: scratch
-                readonly property var wsObj: Hyprland.workspaces.values.find(w => w.name === "special:special") ?? null
-                readonly property bool open: bar.scratchpadOpen
-                readonly property bool occupied: (wsObj?.toplevels.values.length ?? 0) > 0
-
-                visible: Config.bar.showScratchpad
+            Text {
                 anchors.verticalCenter: parent.verticalCenter
-                width: open ? 36 : 26
-                height: 22
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: Quickshell.execDetached(["hyprctl", "dispatch", "hl.dsp.workspace.toggle_special()"])
-
-                Behavior on width {
-                    NumberAnimation {
-                        duration: 220
-                        easing.type: Easing.OutCubic
-                    }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: height / 2
-                    color: scratch.open ? Theme.colors.primary : scratch.containsMouse ? Theme.colors.surfaceContainer : "transparent"
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: 180
-                        }
-                    }
-                }
-
-                Icon {
-                    anchors.centerIn: parent
-                    name: "layers"
-                    font.pixelSize: 16
-                    color: scratch.open ? Theme.colors.primaryText : scratch.occupied ? Theme.colors.text : Theme.colors.outline
-                }
+                // Stay clear of the clock in the middle
+                width: Math.min(implicitWidth, Math.max(0, clockArea.x - 24 - windowIsland.padding * 2 - 6 - classLabel.implicitWidth - windowIsland.spacing * 2))
+                elide: Text.ElideRight
+                text: bar.hasWindow ? (bar.activeWin.title ?? "") : (bar.shownWorkspace?.name ?? "")
+                color: Theme.colors.text
+                font.family: Theme.monoFont
+                font.pixelSize: Theme.fontSize.small
+                font.letterSpacing: 0.5
             }
         }
 
-        // ── Clock; click for the dashboard ───────────────
+        // ── Date ◆ time; click for the dashboard ─────────
         MouseArea {
+            id: clockArea
             anchors.centerIn: parent
-            width: clockChip.width
-            height: clockChip.height
+            width: clockIsland.width
+            height: clockIsland.height
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: dashboard.toggle()
 
-            BarChip {
-                id: clockChip
-                color: dashboard.shown ? Theme.colors.surfaceContainer : Theme.colors.surfaceContainerHigh
+            BarIsland {
+                id: clockIsland
+                padding: 0
+                spacing: 0
+                highlighted: dashboard.shown || clockArea.containsMouse
 
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: bar.clockText
-                    color: dashboard.shown ? Theme.colors.primary : Theme.colors.text
-                    font.family: Theme.font
-                    font.pixelSize: Theme.fontSize.body
-                    font.weight: Font.Medium
+                // Date half
+                Item {
+                    visible: Config.bar.showDate
+                    width: dateLabel.implicitWidth + 28
+                    height: clockIsland.height
+
+                    Text {
+                        id: dateLabel
+                        anchors.centerIn: parent
+                        text: bar.dateText
+                        color: Theme.colors.subtext
+                        font.family: Theme.monoFont
+                        font.pixelSize: Theme.fontSize.small
+                        font.letterSpacing: 1.5
+                    }
+                }
+
+                // Line, diamond, line
+                Item {
+                    z: 1  // the diamond overlaps the time tile
+                    visible: Config.bar.showDate
+                    width: 1
+                    height: clockIsland.height
+
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Theme.colors.outlineVariant
+                    }
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: 6
+                        height: 6
+                        rotation: 45
+                        antialiasing: true
+                        color: Theme.colors.primary
+                    }
+                }
+
+                // Time half, on a lighter tile
+                Item {
+                    width: timeLabel.implicitWidth + 28
+                    height: clockIsland.height
+
+                    Rectangle {
+                        id: timeBg
+                        anchors {
+                            fill: parent
+                            margins: 1  // inside the island's border
+                        }
+                        radius: clockIsland.radius - 1
+                        color: Theme.colors.surfaceContainerHigh
+                    }
+                    // Square off the corners that meet the divider
+                    Rectangle {
+                        visible: Config.bar.showDate
+                        anchors {
+                            left: timeBg.left
+                            top: timeBg.top
+                            bottom: timeBg.bottom
+                        }
+                        width: timeBg.radius
+                        color: timeBg.color
+                    }
+
+                    Text {
+                        id: timeLabel
+                        anchors.centerIn: parent
+                        text: bar.timeText
+                        color: dashboard.shown ? Theme.colors.primary : Theme.colors.text
+                        font.family: Theme.monoFont
+                        font.pixelSize: Theme.fontSize.body
+                        font.weight: Font.Bold
+                        font.letterSpacing: 1
+                    }
                 }
             }
 
             Dashboard {
                 id: dashboard
-                anchorItem: clockChip
+                anchorItem: clockIsland
                 barWindow: bar
                 wallpaperPicker: bar.wallpaperPicker
             }
         }
 
-        // ── Right side ───────────────────────────────────
-        Row {
+        // ── Status labels ────────────────────────────────
+        BarIsland {
+            id: statusIsland
             anchors {
                 right: parent.right
                 verticalCenter: parent.verticalCenter
             }
-            spacing: 6
+            padding: 12
+            spacing: 16
 
-            BarChip {
+            Tray {
+                anchors.verticalCenter: parent.verticalCenter
                 visible: Config.bar.showTray && SystemTray.items.values.length > 0
-                padding: 8
-                Tray {
+            }
+            Battery {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.showBattery && present
+            }
+            Volume {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.showVolume
+            }
+            Network {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.showNetwork
+            }
+
+            // MEM 69% ▬
+            Row {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.showMemory
+                spacing: 8
+
+                StatusLabel {
                     anchors.verticalCenter: parent.verticalCenter
+                    label: "MEM"
+                    value: Math.round(SystemStats.memPercent * 100) + "%"
+                    valueColor: SystemStats.memPercent > 0.9 ? Theme.colors.error : Theme.colors.text
+                }
+                Rectangle {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 28
+                    height: 4
+                    radius: 2
+                    color: Theme.colors.outlineVariant
+
+                    Rectangle {
+                        width: parent.width * Math.min(1, SystemStats.memPercent)
+                        height: parent.height
+                        radius: parent.radius
+                        color: SystemStats.memPercent > 0.9 ? Theme.colors.error : Theme.colors.text
+                        Behavior on width { NumberAnimation { duration: 300 } }
+                    }
                 }
             }
 
-            BarChip {
-                // Hide the whole chip when everything in it is turned off
-                visible: Config.bar.showBattery || Config.bar.showVolume || Config.bar.showNetwork || Config.bar.showNotifications
-                spacing: 14
-
-                Battery {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Config.bar.showBattery && present
-                }
-                Volume {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Config.bar.showVolume
-                }
-                Network {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Config.bar.showNetwork
-                }
-                NotifButton {
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: Config.bar.showNotifications
-                }
+            NotifButton {
+                anchors.verticalCenter: parent.verticalCenter
+                visible: Config.bar.showNotifications
             }
 
             // Settings button
@@ -304,21 +298,24 @@ PanelWindow {
                 id: settingsBtn
                 visible: Config.bar.showSettingsButton
                 anchors.verticalCenter: parent.verticalCenter
-                width: settingsChip.width
-                height: settingsChip.height
+                width: 24
+                height: 24
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Panels.settingsOpen()
 
-                BarChip {
-                    id: settingsChip
-                    padding: 8
-
-                    Icon {
-                        anchors.verticalCenter: parent.verticalCenter
-                        name: "settings"
-                        color: settingsBtn.containsMouse ? Theme.colors.primary : Theme.colors.text
-                    }
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 7
+                    color: Theme.colors.surfaceContainerHigh
+                    border.width: 1
+                    border.color: settingsBtn.containsMouse ? Qt.alpha(Theme.colors.primary, 0.6) : "transparent"
+                }
+                Icon {
+                    anchors.centerIn: parent
+                    name: "tune"
+                    font.pixelSize: 16
+                    color: settingsBtn.containsMouse ? Theme.colors.primary : Theme.colors.text
                 }
             }
         }

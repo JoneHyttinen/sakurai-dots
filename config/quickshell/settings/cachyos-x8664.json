@@ -2,12 +2,17 @@
     "appearance": {
         "font": "JetBrains Mono",
         "fontScale": 1.05,
+        "frameLeft": 45,
         "frameRadius": 18,
         "frameSide": 8,
-        "frameTop": 40,
+        "frameTop": 42,
+        "monoFont": "JetBrains Mono",
         "panelBlur": true,
-        "panelOpacity": 0.8,
-        "radius": 12
+        "panelOpacity": 0.95,
+        "radius": 8,
+        "sealText": "桜井",
+        "serifFont": "DejaVu Serif",
+        "showSeal": true
     },
     "apps": {
         "browser": "/usr/lib/firefox/firefox",
@@ -17,10 +22,11 @@
         "terminal": "alacritty"
     },
     "bar": {
-        "dateFormat": "ddd d MMM",
+        "dateFormat": "ddd dd.MM",
         "showBattery": false,
         "showDate": true,
         "showGaming": true,
+        "showMemory": true,
         "showNetwork": true,
         "showNotifications": true,
         "showScratchpad": true,
@@ -29,7 +35,7 @@
         "showTray": true,
         "showVolume": true,
         "timeFormat": "24h",
-        "workspaceStyle": "numbers"
+        "workspaceStyle": "diamonds"
     },
     "dock": {
         "mode": "empty",
@@ -47,12 +53,12 @@
         "borderSize": 2,
         "gapsIn": 4,
         "gapsOut": 6,
-        "glowStrength": 0.5,
+        "glowStrength": 0.4,
         "inactiveOpacity": 0.82,
         "matchFrame": true,
         "rounding": 15,
         "shadow": true,
-        "shadowRange": 12,
+        "shadowRange": 10,
         "shadowStyle": "glow"
     },
     "notifications": {
@@ -70,7 +76,7 @@
     "wallpaper": {
         "folder": "",
         "monoThreshold": 0.08,
-        "scheme": "auto",
+        "scheme": "rainbow",
         "transition": "grow",
         "transitionDuration": 1.2
     }

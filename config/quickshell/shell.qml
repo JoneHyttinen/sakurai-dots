@@ -39,6 +39,10 @@ ShellRoot {
     }
     Variants {
         model: Quickshell.screens
+        Rail {}
+    }
+    Variants {
+        model: Quickshell.screens
         Bar {
             wallpaperPicker: appWallpaperPicker
         }

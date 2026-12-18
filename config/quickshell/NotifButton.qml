@@ -6,8 +6,9 @@ MouseArea {
     readonly property var win: QsWindow.window
     readonly property var items: Notifs.history.values.slice().reverse()  // newest first
 
-    implicitWidth: icon.implicitWidth
-    implicitHeight: icon.implicitHeight
+    implicitWidth: chip.width
+    implicitHeight: chip.height
+    hoverEnabled: true
     cursorShape: Qt.PointingHandCursor
     onClicked: {
         popup.toggle();
@@ -17,12 +18,30 @@ MouseArea {
         }
     }
 
-    Icon {
-        id: icon
-        name: Notifs.dnd ? "notifications_off"
-            : Notifs.unread > 0 ? "notifications_unread"
-            : "notifications"
-        color: Notifs.unread > 0 && !Notifs.dnd ? Theme.colors.primary : Theme.colors.text
+    // "3 NEW" filled in the accent; "DND" or "0 NEW" when there's nothing
+    readonly property bool hasNew: Notifs.unread > 0 && !Notifs.dnd
+
+    Rectangle {
+        id: chip
+        anchors.verticalCenter: parent.verticalCenter
+        width: chipLabel.implicitWidth + 18
+        height: 22
+        radius: 7
+        color: root.hasNew ? Theme.colors.primary : root.containsMouse ? Theme.colors.surfaceContainerHigh : "transparent"
+        border.width: root.hasNew ? 0 : 1
+        border.color: Theme.colors.outlineVariant
+        Behavior on color { ColorAnimation { duration: 160 } }
+
+        Text {
+            id: chipLabel
+            anchors.centerIn: parent
+            text: Notifs.dnd ? "DND" : Notifs.unread + " NEW"
+            color: root.hasNew ? Theme.colors.primaryText : Notifs.dnd ? Theme.colors.text : Theme.colors.outline
+            font.family: Theme.monoFont
+            font.pixelSize: Theme.fontSize.small
+            font.weight: root.hasNew ? Font.Bold : Font.Medium
+            font.letterSpacing: 1
+        }
     }
 
     BarPopup {

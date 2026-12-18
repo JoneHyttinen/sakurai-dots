@@ -21,24 +21,12 @@ MouseArea {
 
     PwObjectTracker { objects: [root.sink] }
 
-    Row {
+    StatusLabel {
         id: row
-        spacing: 4
-        Icon {
-            anchors.verticalCenter: parent.verticalCenter
-            name: root.muted ? "volume_off"
-                : root.volume < 0.01 ? "volume_mute"
-                : root.volume < 0.5 ? "volume_down"
-                : "volume_up"
-        }
-        Text {
-            anchors.verticalCenter: parent.verticalCenter
-            text: Math.round(root.volume * 100) + "%"
-            color: Theme.colors.subtext
-            font.family: Theme.font
-            font.pixelSize: Theme.fontSize.small
-            font.weight: Font.Medium
-        }
+        anchors.verticalCenter: parent.verticalCenter
+        label: "VOL"
+        value: root.muted ? "MUTE" : Math.round(root.volume * 100)
+        valueColor: root.muted ? Theme.colors.outline : Theme.colors.text
     }
 
     BarPopup {

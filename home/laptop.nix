@@ -76,6 +76,8 @@ in
       material-symbols
       inter
       nerd-fonts.jetbrains-mono
+      jetbrains-mono
+      noto-fonts-cjk-sans # the seal and kanji workspaces
 
       # LazyVim Dependencies
       gcc

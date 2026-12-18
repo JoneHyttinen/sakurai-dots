@@ -17,15 +17,17 @@ MouseArea {
         return s > 0.75 ? "signal_wifi_4_bar" : s > 0.5 ? "network_wifi_3_bar" : s > 0.25 ? "network_wifi_2_bar" : "network_wifi_1_bar";
     }
 
-    implicitWidth: icon.implicitWidth
-    implicitHeight: icon.implicitHeight
+    implicitWidth: label.implicitWidth
+    implicitHeight: label.implicitHeight
     cursorShape: Qt.PointingHandCursor
     onClicked: popup.toggle()
 
-    Icon {
-        id: icon
-        name: !root.device ? "link_off" : !root.onWifi ? "lan" : root.wifiIcon(root.strength)
-        color: root.device ? Theme.colors.text : Theme.colors.subtext
+    StatusLabel {
+        id: label
+        anchors.verticalCenter: parent.verticalCenter
+        label: "NET"
+        value: !root.device ? "OFF" : !root.onWifi ? "ETH" : "WIFI " + Math.round(root.strength * 100) + "%"
+        valueColor: root.device ? Theme.colors.text : Theme.colors.error
     }
 
     // ── Wi-Fi, through nmcli ─────────────────────────────

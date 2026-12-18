@@ -21,8 +21,8 @@ Scope {
             top: true
             bottom: true
         }
-        implicitWidth: Theme.frame.side
-        exclusiveZone: Theme.frame.side
+        implicitWidth: Theme.frame.left
+        exclusiveZone: Theme.frame.left
     }
     EdgeZone {
         anchors {
@@ -75,9 +75,9 @@ Scope {
                     height: shape.height
                 }
                 PathRectangle {
-                    x: Theme.frame.side
+                    x: Theme.frame.left
                     y: Theme.frame.top
-                    width: shape.width - Theme.frame.side * 2
+                    width: shape.width - Theme.frame.left - Theme.frame.side
                     height: shape.height - Theme.frame.top - Theme.frame.side
                     radius: Theme.frame.radius
                 }

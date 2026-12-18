@@ -147,6 +147,21 @@ Column {
         }
 
         SettingRow {
+            label: "Mono font"
+            description: "Bar labels, clock and numbers"
+
+            SettingChoice {
+                // Only the ones installed on this machine
+                options: ["JetBrains Mono", "JetBrainsMono Nerd Font", "GeistMono Nerd Font", "DejaVu Sans Mono"].filter(f => Qt.fontFamilies().includes(f)).map(f => ({
+                            value: f,
+                            label: f.replace(" Nerd Font", " NF")
+                        }))
+                current: Config.appearance.monoFont
+                onChosen: v => Config.appearance.monoFont = v
+            }
+        }
+
+        SettingRow {
             label: "Text size"
             description: "Scales all text in the shell"
 
@@ -197,8 +212,21 @@ Column {
             }
         }
         SettingRow {
+            label: "Left band"
+            description: "Width of the rail with the workspaces"
+
+            SettingSlider {
+                from: 40
+                to: 72
+                step: 1
+                suffix: " px"
+                value: Config.appearance.frameLeft
+                onEdited: v => Config.appearance.frameLeft = v
+            }
+        }
+        SettingRow {
             label: "Side bands"
-            description: "Left, right and bottom edges"
+            description: "Right and bottom edges, and the gap after the rail"
 
             SettingSlider {
                 from: 0
@@ -220,6 +248,50 @@ Column {
                 suffix: " px"
                 value: Config.appearance.frameRadius
                 onEdited: v => Config.appearance.frameRadius = v
+            }
+        }
+    }
+
+    SettingsSection {
+        title: "Seal"
+
+        SettingRow {
+            label: "Show seal"
+            description: "The stamp at the bottom of the rail; click it for the dashboard"
+
+            SettingSwitch {
+                checked: Config.appearance.showSeal
+                onToggled: v => Config.appearance.showSeal = v
+            }
+        }
+        SettingRow {
+            visible: Config.appearance.showSeal
+            label: "Seal text"
+            description: "One to four characters"
+
+            Rectangle {
+                width: 120
+                height: 34
+                radius: 8
+                color: Theme.colors.surfaceContainerHigh
+
+                TextInput {
+                    id: sealInput
+                    anchors {
+                        fill: parent
+                        leftMargin: 10
+                        rightMargin: 10
+                    }
+                    verticalAlignment: TextInput.AlignVCenter
+                    horizontalAlignment: TextInput.AlignHCenter
+                    text: Config.appearance.sealText
+                    maximumLength: 4
+                    color: Theme.colors.text
+                    font.family: Theme.sealFont
+                    font.pixelSize: Theme.fontSize.body
+                    clip: true
+                    onEditingFinished: Config.appearance.sealText = text.trim()
+                }
             }
         }
     }
