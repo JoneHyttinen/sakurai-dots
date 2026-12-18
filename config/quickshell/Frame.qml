@@ -95,24 +95,27 @@ Scope {
                 readonly property bool atBottom: modelData[1] === 1
                 readonly property int inset: Math.round(Theme.frame.radius * 0.45) + 6
                 readonly property int arm: 14
-                readonly property real weight: 1.5
-                readonly property color ink: Qt.alpha(Theme.colors.text, 0.55)
+                // Whole pixels everywhere: a fractional line smears unevenly
+                readonly property int weight: 1
+                readonly property color ink: Qt.alpha(Theme.colors.text, 0.7)
 
                 width: arm
                 height: arm
-                x: atRight ? shape.width - Theme.frame.side - inset - arm : Theme.frame.left + inset
-                y: atBottom ? shape.height - Theme.frame.side - inset - arm : Theme.frame.top + inset
+                x: Math.round(atRight ? shape.width - Theme.frame.side - inset - arm : Theme.frame.left + inset)
+                y: Math.round(atBottom ? shape.height - Theme.frame.side - inset - arm : Theme.frame.top + inset)
 
                 Rectangle {
-                    width: parent.width
+                    width: mark.arm
                     height: mark.weight
-                    y: mark.atBottom ? parent.height - height : 0
+                    y: mark.atBottom ? mark.arm - mark.weight : 0
+                    antialiasing: false
                     color: mark.ink
                 }
                 Rectangle {
                     width: mark.weight
-                    height: parent.height
-                    x: mark.atRight ? parent.width - width : 0
+                    height: mark.arm
+                    x: mark.atRight ? mark.arm - mark.weight : 0
+                    antialiasing: false
                     color: mark.ink
                 }
             }
